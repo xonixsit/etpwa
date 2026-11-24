@@ -169,13 +169,14 @@ Both run in the queued job, after the inbound row is stored.
 
 - **Opt-out.** The first line of an inbound text message is lowercased and split on whitespace, and each
   word has its surrounding punctuation stripped — both Unicode-aware, so an iOS U+00A0 is still a separator
-  and a curly quote or a trailing "…" around a word does not hide it. Matching is tiered (R45 and R47: R45
-  replaced this section's original flat set after a review found a two-word entry can never equal a word,
-  R47 closed the same defect on punctuation and for the dative phrasing): the words `stop`, `cancel`,
-  `unsubscribe`, `opt-out`, `optout`, `quit`, plus the phrases `opt out` and `opt me out` in that word
-  order, count anywhere in the line, while `end` and `remove` count only when the whole message is that one
-  word — "does the fiscal year end in december" is a question. The measured shape list is in plan R47. A Meta `interactive` button
-  reply whose id is `STOP` counts too. Then: set `opted_out_at`,
+  and a curly quote or a trailing "…" around a word does not hide it. Matching is tiered: the words `stop`,
+  `cancel`, `unsubscribe`, `opt-out`, `optout`, `opt.out`, and `quit`, plus the phrases `opt out`, `opt me out`,
+  `opting out`, explicit `I'd`/`I’d like to be removed`, `delete my number`, `no more messages please`, and
+  `dont`/`don't`/`don’t`/`do not message me again` count anywhere in the line. `end` and `remove` count only
+  when the whole message is that one word — "does the fiscal year end in december" is a question. R47 is the
+  historical baseline; the owner-approved 2026-11-24 expansion measures 39 caught, 7 missed, 10 false hits,
+  and 20 correct silences locally on the same 76 shapes. A Meta `interactive` button reply whose id is `STOP`
+  counts too. Then: set `opted_out_at`,
   `opt_out_source = inbound_keyword`, and send one free-form confirmation — "You won't get any more
   messages from us on this number." Suppression is applied in the same job, before the send is
   attempted, so the gate is closed whether or not the confirmation reaches the handset. The

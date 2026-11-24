@@ -9659,10 +9659,11 @@ Expected: `401`.
 6. Send `STOP` from the handset. Expected: `opted out` badge, one confirmation, and the contact listed by `GET /wa/suppressions`.
 7. From the bench, try to send that same number again. Expected: `refused`, error naming the suppression list, nothing sent to Meta.
 8. Stop the inbox app (or set `SENDER_INBOX` at a dead port) and try any send. Expected: `refused` with "suppression list unreachable". No send may succeed while the list is unreadable.
-9. **Opt-out phrasing sign-off (R47).** Read the account owner the measured shape table in Task 7's R47 ruling --
-   33 caught, 13 missed opt-outs, 10 false hits, 20 correct silences -- and get an explicit yes or a requested
-   change before the first campaign send. The knobs are one word between `WHOLE_MESSAGE` and `KEYWORDS`, or a
-   `PHRASES` entry; no structural change. Do not send to a number that is not on the allow list while doing this.
+9. **Opt-out phrasing sign-off (R47 plus the 2026-11-24 owner-approved tightening).** R47's historical baseline
+   was 33 caught, 13 missed opt-outs, 10 false hits, and 20 correct silences. The owner approved six clear phrase
+   additions while keeping ambiguous `end`/`remove` whole-message-only; the updated local matcher measures 39 caught,
+   7 missed, 10 false hits, and 20 correct silences on the same 76 shapes. Deploy that code and record a fresh host
+   wording check before the first campaign send. Do not send to a number that is not on the allow list while doing this.
 10. **Empty `WA_OPT_OUT_TEXT` behaviour (R42).** With the confirmation text unset, an opt-out is still
     *suppressed* but no confirmation is sent, silently. Check the key is set on the host before go-live, or
     expect silenced clients who were never told they were silenced.

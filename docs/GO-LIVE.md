@@ -195,26 +195,23 @@ Watch the counters; each line is pass/fail with what you saw, recorded in Part 7
 
 ## Part 6 — Opt-out wording sign-off (measured, not guessed)
 
-The matcher was measured against 76 message shapes: **33 opt-out requests caught, 13 missed,
-10 false hits, 20 correct silences.** Read the two lists and give an explicit yes — or name a
-change. Moving a shape is a one-word config change, not a rebuild.
+The original R47 measurement was **33 caught, 13 missed, 10 false hits, 20 correct silences**
+across 76 shapes. On 2026-11-24 the owner approved adding only clear missed opt-out phrases,
+while keeping ambiguous `end`/`remove` as whole-message matches. The updated local matcher
+measures **39 caught, 7 missed, 10 false hits, 20 correct silences** on the same corpus.
+This is local verification; live wording does not change until the matcher is deployed.
 
-**Caught** (silences the client): `stop`, `STOP`, `stop.`, ` stop `, `stop, please`,
-`STOP. I said it`, `unsubscribe`, `cancel`, `quit`, `opt-out`, `optout`, `end`, `remove`,
-`end.`, ` remove `, `opt out`, `OPT OUT`, ` opt out.`, `I want to opt out now`, `opt me out`,
-`opt me out please`, `please opt me out of this`, `stop…`, `“stop”`, `end…`, `end。`,
-`remove‑`, `“remove”`, and four non-ASCII-space forms.
+**Newly caught:** `opting out`, `I'd like to be removed`, `delete my number`,
+`no more messages please`, `dont message me again`, and `opt.out`. Tests also cover
+straight/curly apostrophes, `do not message me again`, Unicode spaces, and nearby non-opt-out
+wording that must stay silent.
 
-**Missed opt-outs** (client asked, keeps getting messages — the dangerous direction):
+**Still missed** (client asked, keeps getting messages — the dangerous direction):
 
 | shape | why |
 |---|---|
-| `end now`, `remove me`, `please remove`, `please remove me`, `kindly remove me from this list`, `I want to end this` | `end`/`remove` only fire as the ENTIRE message — your earlier choice, because "end"/"remove" are ordinary English in a tax practice |
-| `opting out` | no word-stemming |
-| `I'd like to be removed` | `removed` is not `remove` |
-| `delete my number`, `no more messages please`, `dont message me again` | free text outside any fixed set |
-| `opt.out` | punctuation inside a word is not glued |
-| invalid UTF-8 first line | stored for a human instead |
+| `end now`, `remove me`, `please remove`, `please remove me`, `kindly remove me from this list`, `I want to end this` | deliberately unchanged: `end`/`remove` only fire as the ENTIRE message because they are ordinary English in a tax practice |
+| invalid UTF-8 first line | stored for a human instead of throwing or guessing |
 
 **False hits** (silenced without asking — visible in the thread and reversible):
 
@@ -225,8 +222,9 @@ change. Moving a shape is a one-word config change, not a rebuild.
 | `stop payment request`, `stop by the office`, `the bus stop is near` | `stop` fires anywhere |
 | `cancel my filing later`, `I quit the gym` | same for `cancel`/`quit` |
 
-Every missed/false shape above can be moved with one word between the whole-message and
-anywhere tiers, or one phrase added/removed. Tell me which, if any.
+The false-hit count is unchanged. The phrase tier still does not understand negation or
+person, so these remain visible, reversible errors rather than hidden guarantees. No further
+wording expansion is approved.
 
 ## Part 7 — Write down the outcome
 

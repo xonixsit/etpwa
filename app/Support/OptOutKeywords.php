@@ -5,10 +5,22 @@ namespace App\Support;
 class OptOutKeywords
 {
     /** Words that only ever read as an opt-out request, wherever they sit in the line. */
-    public const KEYWORDS = ['stop', 'cancel', 'unsubscribe', 'opt-out', 'optout', 'quit'];
+    public const KEYWORDS = ['stop', 'cancel', 'unsubscribe', 'opt-out', 'optout', 'opt.out', 'quit'];
 
     /** Word sequences that mean opt-out only together, in this order. */
-    public const PHRASES = [['opt', 'out'], ['opt', 'me', 'out']];
+    public const PHRASES = [
+        ['opt', 'out'],
+        ['opt', 'me', 'out'],
+        ['opting', 'out'],
+        ["i'd", 'like', 'to', 'be', 'removed'],
+        ["i\u{2019}d", 'like', 'to', 'be', 'removed'],
+        ['delete', 'my', 'number'],
+        ['no', 'more', 'messages', 'please'],
+        ['dont', 'message', 'me', 'again'],
+        ["don't", 'message', 'me', 'again'],
+        ["don\u{2019}t", 'message', 'me', 'again'],
+        ['do', 'not', 'message', 'me', 'again'],
+    ];
 
     /** Ordinary English in a tax conversation, so they count only as the whole message. */
     public const WHOLE_MESSAGE = ['end', 'remove'];

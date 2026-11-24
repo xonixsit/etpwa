@@ -81,12 +81,48 @@ class OptOutKeywordsTest extends TestCase
         $this->assertTrue(OptOutKeywords::matches($text));
     }
 
+    public static function clearPhraseProvider(): array
+    {
+        return [
+            ['opting out'], ['I am opting out of these messages'], ['opt.out'], ['OPT.OUT.'],
+            ["I'd like to be removed"], ['I’d like to be removed'], ['please delete my number'],
+            ['no more messages please'], ['dont message me again'], ["don't message me again"],
+            ['don’t message me again'], ['do not message me again'],
+            ["dont\u{00A0}message\u{00A0}me\u{00A0}again"],
+        ];
+    }
+
+    #[DataProvider('clearPhraseProvider')]
+    public function test_clear_opt_out_phrases_match(string $text)
+    {
+        $this->assertTrue(OptOutKeywords::matches($text));
+    }
+
+    public static function clearPhraseSafeProvider(): array
+    {
+        return [
+            ['delete my draft'], ['delete the number'], ['no more invoices please'],
+            ['no more messages in the portal'], ['please message me again'],
+            ['do not message me now'], ['opt.output'], ['xopt.out'],
+            ['I would like to be reminded'], ['Which contact would you like to be removed?'],
+            ['I would like to be removed'], ["hello\nopting out"],
+            ["hello\ndelete my number"], ["hello\ndont message me again"],
+        ];
+    }
+
+    #[DataProvider('clearPhraseSafeProvider')]
+    public function test_nearby_non_opt_out_wording_stays_silent(string $text)
+    {
+        $this->assertFalse(OptOutKeywords::matches($text));
+    }
+
     public static function ambiguousProvider(): array
     {
         return [
             ['does the fiscal year end in december'], ['end of month pricing'],
             ['when does the form end'], ['remove the filing later'], ['please remove me'],
-            ['I want to end the call earlier'],
+            ['I want to end the call earlier'], ['end now'], ['remove me'], ['please remove'],
+            ['kindly remove me from this list'], ['I want to end this'],
         ];
     }
 

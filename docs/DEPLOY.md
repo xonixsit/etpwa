@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-24
 
-Status: the live test path is working. Campaign launch remains blocked on deploying the owner-approved matcher change, the 24-hour re-arm test, Meta Live-mode confirmation, the host inventory checks, and local cleanup below.
+Status: the live test path is working, and the owner-approved matcher is deployed with a passing host wording check. Campaign launch remains blocked on the 24-hour re-arm test, Meta Live-mode confirmation, the host inventory checks, and local cleanup below.
 
 ## Deployment facts
 
@@ -21,7 +21,7 @@ Status: the live test path is working. Campaign launch remains blocked on deploy
 | Queue | Database + every-minute Plesk scheduler | `schedule:run` executed the queue worker successfully; jobs and failed jobs were zero after the live retest. |
 | TLS | Valid HTTPS | `/up` returned 200 and Meta accepted the callback URL. |
 | Webhook subscription date | 2026-11-23 | `messages` field shown as Subscribed; real callbacks began arriving. |
-| Deployed commit | Not verified on the host | Local verified baseline is `927737f57da9561d900c57a5b6cdd3deac9240bf`; do not claim the host matches it until checked. |
+| Deployed commit | `bc49908c7be773e192f066ffa0f6c08c8c60e344` | Host `git rev-parse HEAD` returned `bc49908` on 2026-11-24; the host wording check passed. |
 | Meta app mode | Development in the last captured evidence | Live mode has not been confirmed. Production campaign use is not yet approved. |
 | Meta app ID | Unreconciled | Dashboard showed `11319335402886734`; subscribed-app evidence showed `1131935402886734` (`ETP`). |
 
@@ -49,7 +49,7 @@ Status: the live test path is working. Campaign launch remains blocked on deploy
 | 6 | `STOP` opts out, sends one confirmation, and appears in suppressions | PASS | Live thread shows `STOP`, `OPTED OUT (inbound_keyword Tue, Nov 24, 2026 2:50 PM)`, and exactly one automatic confirmation marked `delivered`. The live-configured bench suppression list contains `918790794686`. |
 | 7 | Bench refuses a send to the suppressed number | PASS | Bench returned HTTP 400: `918790794686 is on the suppression list (opted out)`. The log row is `refused` with an empty Meta message ID. The temporary allow-list entry was removed immediately afterward. |
 | 8 | Bench refuses all sends when the suppression endpoint is unreachable | PASS | A dead-port run of the bench send path returned `send refused: suppression list unreachable` with `status=refused` and no Meta message ID. The live bench remained healthy and retained the real suppression list afterward. |
-| 9 | R47 opt-out wording sign-off | PENDING HOST DEPLOYMENT | Owner approved the bounded wording change on 2026-11-24. Local result: 39 caught, 7 missed opt-outs, 10 false hits, 20 correct silences; 342 tests / 845 assertions and Pint pass. Live wording is not changed until this code is deployed and rechecked. |
+| 9 | R47 opt-out wording sign-off | PASS — host verified | Deployed commit `bc49908c7be773e192f066ffa0f6c08c8c60e344`; the host wording check printed `PASS` for all approved positives and ambiguous controls. Local result: 39 caught, 7 missed opt-outs, 10 false hits, 20 correct silences; 342 tests / 845 assertions and Pint pass. |
 | 10 | `WA_OPT_OUT_TEXT` is set on the host | PASS | Host verification printed `opt_out=set`. |
 | 11 | Automatic acknowledgement re-arms after more than 24 hours | NOT RUN | Requires a real handset message after the previous service window expires. |
 
@@ -61,13 +61,13 @@ Status: the live test path is working. Campaign launch remains blocked on deploy
 - The staff reply advanced from `sent` to `delivered` in the live thread.
 - After the owner-approved test-data reset, all WhatsApp test tables and the test contact's acknowledgement cache key were cleared; staff users and sessions were retained.
 - A fresh APP_KEY was generated, configuration was cleared, and encryption round-trip plus scheduler execution passed afterward.
+- Final local verification for the matcher change passed on 2026-11-24: 342 tests / 845 assertions, and Pint passed across 66 files.
+- The host wording check passed at commit `bc49908c7be773e192f066ffa0f6c08c8c60e344`; no live Meta message was sent for this check.
 
 ## Required before campaign launch
 
 1. Acceptance lines 6–8 passed on 2026-11-24 with the bench pointed at `https://wa.xonixs.com`; keep that live configuration for future campaign sends.
-2. Deploy the owner-approved matcher change, then record a fresh host wording check. The approved local result is 39 caught, 7 missed opt-outs, 10 false hits, and 20 correct silences; the six ambiguous `end`/`remove` shapes and invalid UTF-8 remain deliberate misses.
-3. Run acceptance line 11 after a real 24-hour window expiry.
-4. Reconcile the two Meta app IDs and switch/confirm the correct app is Live for production use.
-5. Record the host document root, PHP extensions, database name/user, deployed commit, and matching PHP/database UTC instants.
-6. Complete the local demo-data and credential-file cleanup.
-7. Final local verification for the matcher change passed on 2026-11-24: 342 tests / 845 assertions, and Pint passed across 66 files. Host deployment, branch review, and the finish step remain.
+2. Run acceptance line 11 after a real 24-hour window expiry.
+3. Reconcile the two Meta app IDs and switch/confirm the correct app is Live for production use.
+4. Record the host document root, PHP extensions, database name/user, and matching PHP/database UTC instants.
+5. Complete the local demo-data and credential-file cleanup.

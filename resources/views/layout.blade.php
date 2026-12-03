@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{{ $title ?? 'E Tax Planner inbox' }}</title>
+@vite(['resources/css/app.css', 'resources/js/app.js'])
 <style>
 :root { --ink:#111827; --grey:#566174; --line:#dfe4ec; --blue:#1830B8; --warn:#F07030; }
 * { box-sizing:border-box; }

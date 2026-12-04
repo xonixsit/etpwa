@@ -102,9 +102,6 @@
                                 ? 'background:#f8fafc;border:1px solid #e2e8f0;'
                                 : 'background:#f0faf7;border:1px solid #bbf0e0;' }} border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:4px;">
 
-                                <div style="font-size:10px;color:#64748b;margin-bottom:4px;">
-                                    <strong>Debug:</strong> Type: {{ $m->type }} | Body: {{ $m->body ?? 'null' }} | Template: {{ $m->template_name ?? 'none' }}
-                                </div>
                                 @if ($m->direction === 'out')
                                     <span style="font-size:11px;font-weight:600;color:#0c6b58;text-transform:uppercase;letter-spacing:0.05em;">
                                         {{ $m->type === 'template' ? 'Template: ' . $m->template_name : 'You' }}
@@ -124,9 +121,14 @@
                                             @elseif ($m->type === 'document') description
                                             @else attach_file @endif
                                         </span>
-                                        <div>
+                                        <div style="flex:1;min-width:0;">
                                             <div style="font-size:13px;color:#0f172a;">{{ ucfirst($m->type) }}{{ $m->media_filename ? ': ' . $m->media_filename : '' }}</div>
                                             @if ($m->media_caption)<div style="font-size:12px;color:#475569;">{{ $m->media_caption }}</div>@endif
+                                            @if ($m->media_url)
+                                                <a href="{{ route('inbox.media.download', $message->id) }}" style="font-size:12px;color:#0c6b58;text-decoration:underline;margin-top:2px;display:inline-block;">
+                                                    Download file
+                                                </a>
+                                            @endif
                                         </div>
                                     </div>
                                 @endif

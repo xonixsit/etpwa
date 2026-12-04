@@ -16,8 +16,9 @@ class InboxController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $filter = $this->normalizeFilter($request->query('filter'));
+        $since = $request->query('since');
 
-        $contacts = $this->contactQuery($q, $filter)
+        $contacts = $this->contactQuery($q, $filter, $since)
             ->paginate(30)
             ->withQueryString();
 
@@ -25,7 +26,8 @@ class InboxController extends Controller
             'contacts' => $contacts,
             'q' => $q,
             'filter' => $filter,
-            'counts' => $this->filterCounts($q),
+            'since' => $since,
+            'counts' => $this->filterCounts($q, $since),
         ]);
     }
 
@@ -39,17 +41,6 @@ class InboxController extends Controller
         }
 
         $messages = $contact->messages()->get();
-        \Log::info('Thread messages', ['contact_id' => $contact->id, 'count' => $messages->count()]);
-        foreach ($messages as $m) {
-            \Log::info('Message details', [
-                'id' => $m->id,
-                'direction' => $m->direction,
-                'type' => $m->type,
-                'body' => $m->body,
-                'media_filename' => $m->media_filename,
-                'media_url' => $m->media_url,
-            ]);
-        }
 
         return view('inbox.thread', [
             'contact' => $contact,
@@ -59,19 +50,45 @@ class InboxController extends Controller
         ]);
     }
 
-    private function contactQuery(string $q = '', string $filter = 'all'): Builder
+    private function contactQuery(string $q = '', string $filter = 'all', string $since = null): Builder
     {
         $windowHours = (int) config('whatsapp.window_hours', 24);
         $windowCutoff = now()->subHours($windowHours);
 
-        return WaContact::query()
+        $query = WaContact::query()
             ->with(['latestMessage:id,wa_contact_id,direction,type,body,template_name,sent_at,status'])
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($inner) use ($q) {
                     $inner->where('phone', 'like', '%'.$q.'%')
                         ->orWhere('profile_name', 'like', '%'.$q.'%');
                 });
+            });
+
+        // Date range filter
+        if ($since) {
+            $query->when($since === 'today', function ($q) {
+                $q->whereDate('last_inbound_at', '>=', now()->startOfDay())
+                    ->orWhereDate('created_at', '>=', now()->startOfDay());
             })
+            ->when($since === 'yesterday', function ($q) {
+                $q->whereDate('last_inbound_at', '>=', now()->subDay()->startOfDay())
+                    ->whereDate('last_inbound_at', '<', now()->startOfDay())
+                    ->orWhere(function ($q2) {
+                        $q2->whereDate('created_at', '>=', now()->subDay()->startOfDay())
+                            ->whereDate('created_at', '<', now()->startOfDay());
+                    });
+            })
+            ->when($since === 'last_7_days', function ($q) {
+                $q->whereDate('last_inbound_at', '>=', now()->subDays(7))
+                    ->orWhereDate('created_at', '>=', now()->subDays(7));
+            })
+            ->when($since === 'last_30_days', function ($q) {
+                $q->whereDate('last_inbound_at', '>=', now()->subDays(30))
+                    ->orWhereDate('created_at', '>=', now()->subDays(30));
+            });
+        }
+
+        return $query
             ->when($filter === 'needs_reply', function (Builder $query) use ($windowCutoff) {
                 $query->whereNull('opted_out_at')
                     ->where('last_inbound_at', '>', $windowCutoff)
@@ -91,13 +108,13 @@ class InboxController extends Controller
             ->orderByDesc('id');
     }
 
-    private function filterCounts(string $q): array
+    private function filterCounts(string $q, string $since = null): array
     {
         return [
-            'all' => $this->contactQuery($q)->count(),
-            'needs_reply' => $this->contactQuery($q, 'needs_reply')->count(),
-            'template_only' => $this->contactQuery($q, 'template_only')->count(),
-            'opted_out' => $this->contactQuery($q, 'opted_out')->count(),
+            'all' => $this->contactQuery($q, 'all', $since)->count(),
+            'needs_reply' => $this->contactQuery($q, 'needs_reply', $since)->count(),
+            'template_only' => $this->contactQuery($q, 'template_only', $since)->count(),
+            'opted_out' => $this->contactQuery($q, 'opted_out', $since)->count(),
         ];
     }
 
@@ -192,5 +209,61 @@ class InboxController extends Controller
         $contact->optOut('manual');
 
         return back()->with('result', 'Marked opted out. No further messages will be sent to this number.');
+    }
+
+    public function downloadMedia(WaMessage $message)
+    {
+        if ($message->media_url === null) {
+            abort(404, 'Media not available');
+        }
+
+        $token = (string) config('whatsapp.token', '');
+        if ($token === '') {
+            abort(500, 'WhatsApp token not configured');
+        }
+
+        try {
+            $response = \Illuminate\Support\Facades\Http::withToken($token)
+                ->timeout(30)
+                ->get($message->media_url);
+
+            if ($response->failed()) {
+                abort(500, 'Failed to download media from WhatsApp');
+            }
+
+            $contentType = $response->header('Content-Type');
+            $content = $response->body();
+
+            // Determine filename from media_id or use a default
+            $filename = $message->media_filename ?? ($message->media_id ?? 'media') . '.' . $this->getExtensionFromContentType($contentType);
+
+            return response($content, 200)
+                ->header('Content-Type', $contentType)
+                ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
+        } catch (\Throwable $e) {
+            abort(500, 'Error downloading media: ' . $e->getMessage());
+        }
+    }
+
+    private function getExtensionFromContentType(string $contentType): string
+    {
+        $map = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/gif' => 'gif',
+            'video/mp4' => 'mp4',
+            'video/3gpp' => '3gp',
+            'audio/mpeg' => 'mp3',
+            'audio/ogg' => 'ogg',
+            'audio/wav' => 'wav',
+            'audio/aac' => 'aac',
+            'application/pdf' => 'pdf',
+            'application/msword' => 'doc',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+            'text/plain' => 'txt',
+            'application/zip' => 'zip',
+        ];
+
+        return $map[$contentType] ?? 'bin';
     }
 }

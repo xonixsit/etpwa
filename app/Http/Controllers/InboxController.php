@@ -16,24 +16,22 @@ class InboxController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $filter = $this->normalizeFilter($request->query('filter'));
-        $since = $request->query('since');
 
-        $contacts = $this->contactQuery($q, $filter, $since)
-            ->paginate(30)
-            ->withQueryString();
+        $contacts = $this->contactQuery($q, $filter)
+            ->paginate(30);
 
         return view('inbox.contacts', [
             'contacts' => $contacts,
             'q' => $q,
             'filter' => $filter,
-            'since' => $since,
-            'counts' => $this->filterCounts($q, $since),
+            'counts' => $this->filterCounts($q),
         ]);
     }
 
     public function thread(WaContact $contact)
     {
         $contact = $this->contactQuery()->findOrFail($contact->getKey());
+        $totalContactsCount = $this->contactQuery()->count();
         $recentContacts = $this->contactQuery()->limit(12)->get();
 
         if (! $recentContacts->contains('id', $contact->id)) {
@@ -45,50 +43,25 @@ class InboxController extends Controller
         return view('inbox.thread', [
             'contact' => $contact,
             'recentContacts' => $recentContacts,
+            'totalContactsCount' => $totalContactsCount,
             'messages' => $messages,
             'choices' => $this->fetchTemplates(),
         ]);
     }
 
-    private function contactQuery(string $q = '', string $filter = 'all', string $since = null): Builder
+    private function contactQuery(string $q = '', string $filter = 'all'): Builder
     {
         $windowHours = (int) config('whatsapp.window_hours', 24);
         $windowCutoff = now()->subHours($windowHours);
 
-        $query = WaContact::query()
+        return WaContact::query()
             ->with(['latestMessage:id,wa_contact_id,direction,type,body,template_name,sent_at,status'])
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($inner) use ($q) {
                     $inner->where('phone', 'like', '%'.$q.'%')
                         ->orWhere('profile_name', 'like', '%'.$q.'%');
                 });
-            });
-
-        // Date range filter
-        if ($since) {
-            $query->when($since === 'today', function ($q) {
-                $q->whereDate('last_inbound_at', '>=', now()->startOfDay())
-                    ->orWhereDate('created_at', '>=', now()->startOfDay());
             })
-            ->when($since === 'yesterday', function ($q) {
-                $q->whereDate('last_inbound_at', '>=', now()->subDay()->startOfDay())
-                    ->whereDate('last_inbound_at', '<', now()->startOfDay())
-                    ->orWhere(function ($q2) {
-                        $q2->whereDate('created_at', '>=', now()->subDay()->startOfDay())
-                            ->whereDate('created_at', '<', now()->startOfDay());
-                    });
-            })
-            ->when($since === 'last_7_days', function ($q) {
-                $q->whereDate('last_inbound_at', '>=', now()->subDays(7))
-                    ->orWhereDate('created_at', '>=', now()->subDays(7));
-            })
-            ->when($since === 'last_30_days', function ($q) {
-                $q->whereDate('last_inbound_at', '>=', now()->subDays(30))
-                    ->orWhereDate('created_at', '>=', now()->subDays(30));
-            });
-        }
-
-        return $query
             ->when($filter === 'needs_reply', function (Builder $query) use ($windowCutoff) {
                 $query->whereNull('opted_out_at')
                     ->where('last_inbound_at', '>', $windowCutoff)
@@ -108,13 +81,15 @@ class InboxController extends Controller
             ->orderByDesc('id');
     }
 
-    private function filterCounts(string $q, string $since = null): array
+    private function filterCounts(string $q): array
     {
+        $baseQuery = $this->contactQuery($q);
+        
         return [
-            'all' => $this->contactQuery($q, 'all', $since)->count(),
-            'needs_reply' => $this->contactQuery($q, 'needs_reply', $since)->count(),
-            'template_only' => $this->contactQuery($q, 'template_only', $since)->count(),
-            'opted_out' => $this->contactQuery($q, 'opted_out', $since)->count(),
+            'all' => $baseQuery->count(),
+            'needs_reply' => $this->contactQuery($q, 'needs_reply')->count(),
+            'template_only' => $this->contactQuery($q, 'template_only')->count(),
+            'opted_out' => $this->contactQuery($q, 'opted_out')->count(),
         ];
     }
 

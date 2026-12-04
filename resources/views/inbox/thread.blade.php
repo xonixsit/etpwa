@@ -2,12 +2,39 @@
 @section('content')
 <div class="flex flex-col bg-surface-dim" style="height:100vh;overflow:hidden;">
 
+    <!-- Top Header -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-md">
+            <div class="flex flex-col">
+                <span class="font-headline text-title-lg text-text-primary leading-tight">E Tax Planner</span>
+                <span class="font-body text-label-sm text-text-secondary">Client messaging desk</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-md">
+            <div class="flex items-center gap-sm pr-md border-r border-border">
+                <div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[18px]">person</span>
+                </div>
+                <div class="flex flex-col text-right">
+                    <span class="font-body text-body-sm text-text-primary leading-tight">E Tax Planner staff</span>
+                    <span class="font-body text-label-sm text-text-secondary leading-tight">Staff workspace</span>
+                </div>
+            </div>
+            <form method="POST" action="{{ route('logout') }}" style="display:inline;">
+                @csrf
+                <button type="submit" class="inline-flex items-center gap-xs px-md py-sm rounded-md border border-border bg-surface hover:bg-surface-dim text-text-primary font-body text-body-sm transition-colors duration-fast">
+                    <span class="material-symbols-outlined text-[16px] text-text-secondary">logout</span>
+                    Sign out
+                </button>
+            </form>
+        </div>
+    </header>
+
     <!-- Toolbar -->
     <div class="bg-surface border-b border-border px-lg py-sm flex items-center justify-between gap-md flex-wrap shrink-0">
         <div class="flex items-center gap-md">
             <div class="flex items-center gap-sm pr-md border-r border-border">
-                <h1 class="font-headline text-title-lg text-text-primary whitespace-nowrap">Client inbox</h1>
-                <span class="font-body text-label-sm text-text-secondary bg-surface-container px-sm py-xs rounded-full tabular-nums whitespace-nowrap">{{ $recentContacts->count() }} contacts</span>
+                <span class="font-body text-label-sm text-text-secondary bg-surface-container px-sm py-xs rounded-full tabular-nums whitespace-nowrap">{{ $totalContactsCount }} contacts</span>
             </div>
         </div>
         <div class="flex items-center gap-xs">

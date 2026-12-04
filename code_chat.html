@@ -1,0 +1,433 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E Tax Planner — Client Inbox (List &amp; Pagination Redesign)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+tailwind.config = {
+  darkMode: 'class',
+  content: [
+    "./screens/**/*.{html,js}",
+    "./components/**/*.{html,js}",
+    "./*.html",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        primary: '#0c6b58',
+        'primary-hover': '#0e7b65',
+        'on-primary': '#ffffff',
+        secondary: '#4c626c',
+        neutral: '#f9f9ff',
+        accent: '#b7791f',
+        surface: '#ffffff',
+        'on-surface': '#0f172a',
+        'on-surface-variant': '#475569',
+        'surface-dim': '#f8fafc',
+        'surface-container': '#f1f5f9',
+        background: '#ffffff',
+        'text-primary': '#0f172a',
+        'text-secondary': '#475569',
+        'text-muted': '#94a3b8',
+        border: '#e2e8f0',
+        outline: '#e2e8f0',
+        'border-subtle': '#f1f5f9',
+        error: '#ef4444',
+        success: '#10b981',
+      },
+      fontFamily: {
+        sans: ['"IBM Plex Sans"', 'sans-serif'],
+        display: ['"Manrope"', 'sans-serif'],
+        headline: ['"Manrope"', 'sans-serif'],
+        title: ['"Manrope"', 'sans-serif'],
+        body: ['"IBM Plex Sans"', 'sans-serif'],
+        label: ['"IBM Plex Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['36px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '1.25', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '1.5', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '1.5', fontWeight: '500' }],
+      },
+      borderRadius: {
+        sm: '2px',
+        DEFAULT: '4px',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
+        full: '9999px',
+      },
+      spacing: {
+        xs: '4px',
+        sm: '8px',
+        md: '16px',
+        lg: '24px',
+        xl: '32px',
+      },
+      transitionDuration: {
+        fast: '150ms',
+        standard: '250ms',
+      },
+      transitionTimingFunction: {
+        fast: 'ease-out',
+        standard: 'ease-in-out',
+      },
+    },
+  },
+  plugins: [],
+};
+</script>
+</head>
+<body class="bg-surface-dim font-body text-text-primary antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Icon Rail -->
+    <aside class="w-16 shrink-0 bg-surface border-r border-border flex flex-col items-center justify-between py-md">
+      <div class="flex flex-col items-center gap-lg">
+        <a href="#" aria-label="E Tax Planner Home" class="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center shadow-sm">
+          <span class="font-headline text-title-lg tracking-tight" data-design-text-token="title-lg">E</span>
+        </a>
+        <nav class="flex flex-col items-center gap-sm" aria-label="Primary navigation">
+          <a href="#" aria-current="page" title="Client Inbox" class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center transition-colors duration-fast">
+            <span class="material-symbols-outlined text-[20px]">chat_bubble</span>
+          </a>
+          <a href="#" title="Address Book" class="w-10 h-10 rounded-lg text-text-secondary hover:bg-surface-container hover:text-text-primary flex items-center justify-center transition-colors duration-fast">
+            <span class="material-symbols-outlined text-[20px]">contacts</span>
+          </a>
+          <a href="#" title="Approved Templates" class="w-10 h-10 rounded-lg text-text-secondary hover:bg-surface-container hover:text-text-primary flex items-center justify-center transition-colors duration-fast">
+            <span class="material-symbols-outlined text-[20px]">description</span>
+          </a>
+          <a href="#" title="Audit Log" class="w-10 h-10 rounded-lg text-text-secondary hover:bg-surface-container hover:text-text-primary flex items-center justify-center transition-colors duration-fast">
+            <span class="material-symbols-outlined text-[20px]">policy</span>
+          </a>
+        </nav>
+      </div>
+      <div class="flex flex-col items-center gap-sm">
+        <a href="#" title="Workspace Settings" class="w-10 h-10 rounded-lg text-text-secondary hover:bg-surface-container hover:text-text-primary flex items-center justify-center transition-colors duration-fast">
+          <span class="material-symbols-outlined text-[20px]">settings</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Shell -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-md">
+          <div class="flex flex-col">
+            <span class="font-headline text-title-lg text-text-primary leading-tight" data-design-text-token="title-lg">E Tax Planner</span>
+            <span class="font-body text-label-sm text-text-secondary" data-design-text-token="label-sm">Client messaging desk</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-md">
+          <div class="flex items-center gap-sm pr-md border-r border-border">
+            <div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">person</span>
+            </div>
+            <div class="flex flex-col text-right">
+              <span class="font-body text-body-sm text-text-primary leading-tight" data-design-text-token="body-sm">E Tax Planner staff</span>
+              <span class="font-body text-label-sm text-text-secondary leading-tight" data-design-text-token="label-sm">Staff workspace</span>
+            </div>
+          </div>
+          <button type="button" class="inline-flex items-center gap-xs px-md py-sm rounded-md border border-border bg-surface hover:bg-surface-dim text-text-primary font-body text-body-sm transition-colors duration-fast">
+            <span class="material-symbols-outlined text-[16px] text-text-secondary">logout</span>
+            <span data-design-text-token="body-sm">Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Slim Full-Width Filter & Search Toolbar -->
+      <div class="bg-surface border-b border-border px-lg py-sm flex items-center justify-between gap-md flex-wrap shrink-0">
+        <div class="flex items-center gap-md">
+          <div class="flex items-center gap-sm pr-md border-r border-border">
+            <h1 class="font-headline text-title-lg text-text-primary whitespace-nowrap" data-design-text-token="title-lg">Client inbox</h1>
+            <span class="font-body text-label-sm text-text-secondary bg-surface-container px-sm py-xs rounded-full tabular-nums whitespace-nowrap" data-design-text-token="label-sm">41 contacts</span>
+          </div>
+
+          <div class="relative w-64 flex items-center">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary absolute left-3 pointer-events-none">search</span>
+            <input id="contact-search" type="text" placeholder="Name or number" class="w-full pl-9 pr-3 py-1.5 bg-surface-dim border border-border rounded-md font-body text-body-sm text-text-primary placeholder:text-text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary focus:bg-surface transition-colors duration-fast">
+          </div>
+
+          <button type="button" class="inline-flex items-center gap-xs px-3 py-1.5 bg-surface border border-border hover:bg-surface-dim rounded-md font-body text-body-sm text-text-primary shrink-0 transition-colors duration-fast">
+            <span class="material-symbols-outlined text-[16px] text-text-secondary">calendar_today</span>
+            <span data-design-text-token="body-sm">All time</span>
+            <span class="material-symbols-outlined text-[16px] text-text-secondary">expand_more</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-xs" role="tablist" aria-label="Conversation status filters">
+          <button type="button" role="tab" aria-selected="true" data-filter="all" class="filter-tab inline-flex items-center gap-xs px-3 py-1.5 rounded-full bg-primary text-on-primary font-body text-label-sm whitespace-nowrap transition-colors duration-fast">
+            <span data-design-text-token="label-sm">All</span>
+            <span class="tabular-nums opacity-90" data-design-text-token="label-sm">41</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-filter="needs-reply" class="filter-tab inline-flex items-center gap-xs px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-dim text-text-secondary font-body text-label-sm whitespace-nowrap transition-colors duration-fast">
+            <span data-design-text-token="label-sm">Needs Reply</span>
+            <span class="tabular-nums text-text-secondary" data-design-text-token="label-sm">0</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-filter="template-only" class="filter-tab inline-flex items-center gap-xs px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-dim text-text-secondary font-body text-label-sm whitespace-nowrap transition-colors duration-fast">
+            <span data-design-text-token="label-sm">Template Only</span>
+            <span class="tabular-nums text-text-secondary" data-design-text-token="label-sm">21</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-filter="opted-out" class="filter-tab inline-flex items-center gap-xs px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-dim text-text-secondary font-body text-label-sm whitespace-nowrap transition-colors duration-fast">
+            <span data-design-text-token="label-sm">Opted Out</span>
+            <span class="tabular-nums text-text-secondary" data-design-text-token="label-sm">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Workspace Split -->
+      <main class="flex-1 grid grid-cols-12 min-h-[calc(1024px-8rem)]" data-stitch-vh="min-h-[calc(1024px-8rem)]===min-h-[calc(100vh-8rem)]">
+        <!-- Left Pane: Contact Queue + Clean Light Pagination Footer -->
+        <section aria-label="Contact Queue" class="col-span-12 lg:col-span-5 xl:col-span-4 bg-surface border-r border-border flex flex-col justify-between">
+          <!-- Contact List -->
+          <div id="contact-list" class="flex-1 divide-y divide-border-subtle">
+            <!-- Row 1: Mittu ??? -->
+            <button type="button" data-contact="Mittu ???" data-initials="M" data-time="4 hours ago" data-counts="0 in · 0 out" class="contact-row group w-full text-left px-md py-3.5 hover:bg-surface-dim flex items-center gap-md transition-colors duration-fast">
+              <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <span class="font-headline text-body-sm font-semibold">M</span>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-baseline justify-between gap-sm">
+                  <span class="font-headline text-title-lg text-text-primary truncate" data-design-text-token="title-lg">Mittu ???</span>
+                  <span class="font-body text-label-sm text-text-secondary tabular-nums shrink-0" data-design-text-token="label-sm">4 hours ago</span>
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">0 in · 0 out</span>
+                  <span class="material-symbols-outlined text-[16px] text-text-secondary opacity-0 group-hover:opacity-100 transition-opacity duration-fast">chevron_right</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Row 2: NITHII -->
+            <button type="button" data-contact="NITHII" data-initials="N" data-time="14 hours ago" data-counts="0 in · 0 out" class="contact-row group w-full text-left px-md py-3.5 hover:bg-surface-dim flex items-center gap-md transition-colors duration-fast">
+              <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <span class="font-headline text-body-sm font-semibold">N</span>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-baseline justify-between gap-sm">
+                  <span class="font-headline text-title-lg text-text-primary truncate" data-design-text-token="title-lg">NITHII</span>
+                  <span class="font-body text-label-sm text-text-secondary tabular-nums shrink-0" data-design-text-token="label-sm">14 hours ago</span>
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">0 in · 0 out</span>
+                  <span class="material-symbols-outlined text-[16px] text-text-secondary opacity-0 group-hover:opacity-100 transition-opacity duration-fast">chevron_right</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Row 3: Amulbobby -->
+            <button type="button" data-contact="Amulbobby" data-initials="A" data-time="15 hours ago" data-counts="0 in · 0 out" class="contact-row group w-full text-left px-md py-3.5 hover:bg-surface-dim flex items-center gap-md transition-colors duration-fast">
+              <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <span class="font-headline text-body-sm font-semibold">A</span>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-baseline justify-between gap-sm">
+                  <span class="font-headline text-title-lg text-text-primary truncate" data-design-text-token="title-lg">Amulbobby</span>
+                  <span class="font-body text-label-sm text-text-secondary tabular-nums shrink-0" data-design-text-token="label-sm">15 hours ago</span>
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">0 in · 0 out</span>
+                  <span class="material-symbols-outlined text-[16px] text-text-secondary opacity-0 group-hover:opacity-100 transition-opacity duration-fast">chevron_right</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Row 4: Rathnakoyyada -->
+            <button type="button" data-contact="Rathnakoyyada" data-initials="R" data-time="19 hours ago" data-counts="0 in · 0 out" class="contact-row group w-full text-left px-md py-3.5 hover:bg-surface-dim flex items-center gap-md transition-colors duration-fast">
+              <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <span class="font-headline text-body-sm font-semibold">R</span>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-baseline justify-between gap-sm">
+                  <span class="font-headline text-title-lg text-text-primary truncate" data-design-text-token="title-lg">Rathnakoyyada</span>
+                  <span class="font-body text-label-sm text-text-secondary tabular-nums shrink-0" data-design-text-token="label-sm">19 hours ago</span>
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">0 in · 0 out</span>
+                  <span class="material-symbols-outlined text-[16px] text-text-secondary opacity-0 group-hover:opacity-100 transition-opacity duration-fast">chevron_right</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Row 5: Vishal -->
+            <button type="button" data-contact="Vishal" data-initials="V" data-time="19 hours ago" data-counts="0 in · 0 out" class="contact-row group w-full text-left px-md py-3.5 hover:bg-surface-dim flex items-center gap-md transition-colors duration-fast">
+              <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <span class="font-headline text-body-sm font-semibold">V</span>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-baseline justify-between gap-sm">
+                  <span class="font-headline text-title-lg text-text-primary truncate" data-design-text-token="title-lg">Vishal</span>
+                  <span class="font-body text-label-sm text-text-secondary tabular-nums shrink-0" data-design-text-token="label-sm">19 hours ago</span>
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">0 in · 0 out</span>
+                  <span class="material-symbols-outlined text-[16px] text-text-secondary opacity-0 group-hover:opacity-100 transition-opacity duration-fast">chevron_right</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Row 6: Sainani -->
+            <button type="button" data-contact="Sainani" data-initials="S" data-time="19 hours ago" data-counts="0 in · 0 out" class="contact-row group w-full text-left px-md py-3.5 hover:bg-surface-dim flex items-center gap-md transition-colors duration-fast">
+              <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <span class="font-headline text-body-sm font-semibold">S</span>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-baseline justify-between gap-sm">
+                  <span class="font-headline text-title-lg text-text-primary truncate" data-design-text-token="title-lg">Sainani</span>
+                  <span class="font-body text-label-sm text-text-secondary tabular-nums shrink-0" data-design-text-token="label-sm">19 hours ago</span>
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">0 in · 0 out</span>
+                  <span class="material-symbols-outlined text-[16px] text-text-secondary opacity-0 group-hover:opacity-100 transition-opacity duration-fast">chevron_right</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Row 7: Ravi -->
+            <button type="button" data-contact="Ravi" data-initials="R" data-time="19 hours ago" data-counts="0 in · 0 out" class="contact-row group w-full text-left px-md py-3.5 hover:bg-surface-dim flex items-center gap-md transition-colors duration-fast">
+              <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <span class="font-headline text-body-sm font-semibold">R</span>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-baseline justify-between gap-sm">
+                  <span class="font-headline text-title-lg text-text-primary truncate" data-design-text-token="title-lg">Ravi</span>
+                  <span class="font-body text-label-sm text-text-secondary tabular-nums shrink-0" data-design-text-token="label-sm">19 hours ago</span>
+                </div>
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">0 in · 0 out</span>
+                  <span class="material-symbols-outlined text-[16px] text-text-secondary opacity-0 group-hover:opacity-100 transition-opacity duration-fast">chevron_right</span>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Clean Light-Mode Pagination Footer -->
+          <footer class="px-md py-3 bg-surface border-t border-border flex items-center justify-between gap-sm shrink-0">
+            <span class="font-body text-label-sm text-text-secondary tabular-nums" data-design-text-token="label-sm">Showing 1–30 of 41</span>
+            <nav aria-label="Contact list pagination" class="flex items-center gap-xs">
+              <button type="button" aria-label="Previous page" disabled class="w-8 h-8 rounded-md border border-border bg-surface-dim text-text-secondary flex items-center justify-center opacity-50 cursor-not-allowed">
+                <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+              </button>
+              <button type="button" aria-current="page" class="w-8 h-8 rounded-md bg-primary text-on-primary font-body text-label-sm tabular-nums flex items-center justify-center shadow-sm">
+                <span data-design-text-token="label-sm">1</span>
+              </button>
+              <button type="button" class="w-8 h-8 rounded-md border border-border bg-surface hover:bg-surface-dim text-text-primary font-body text-label-sm tabular-nums flex items-center justify-center transition-colors duration-fast">
+                <span data-design-text-token="label-sm">2</span>
+              </button>
+              <button type="button" aria-label="Next page" class="w-8 h-8 rounded-md border border-border bg-surface hover:bg-surface-dim text-text-primary flex items-center justify-center transition-colors duration-fast">
+                <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+              </button>
+            </nav>
+          </footer>
+        </section>
+
+        <!-- Right Pane: Message Ledger -->
+        <section aria-label="Message Ledger" class="col-span-12 lg:col-span-7 xl:col-span-8 bg-surface-dim flex flex-col">
+          <!-- Default Empty State -->
+          <div id="ledger-empty" class="flex-1 flex flex-col items-center justify-center p-xl text-center">
+            <div class="max-w-md flex flex-col items-center gap-md">
+              <div class="w-14 h-14 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[28px]">receipt_long</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span class="font-body text-label-sm uppercase tracking-wider text-primary" data-design-text-token="label-sm">Message Ledger</span>
+                <h2 class="font-headline text-headline-md text-text-primary text-balance" data-design-text-token="headline-md">Select a conversation</h2>
+                <p class="font-body text-body-md text-text-secondary text-pretty" data-design-text-token="body-md">Choose a contact to review the full message history, check reply eligibility, and send an approved response.</p>
+              </div>
+              <div class="mt-sm px-md py-sm rounded-lg bg-surface border border-border flex items-center gap-sm text-text-secondary">
+                <span class="material-symbols-outlined text-[16px] text-primary">info</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">41 contacts loaded across 2 pages. Select any contact to inspect or start a template thread.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Selected Conversation View (Hidden until clicked) -->
+          <div id="ledger-thread" class="hidden flex-1 flex flex-col bg-surface">
+            <div class="px-lg py-md border-b border-border flex items-center justify-between gap-md">
+              <div class="flex items-center gap-md">
+                <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <span id="thread-initials" class="font-headline text-body-sm font-semibold">M</span>
+                </div>
+                <div class="flex flex-col">
+                  <h2 id="thread-title" class="font-headline text-title-lg text-text-primary" data-design-text-token="title-lg">Mittu ???</h2>
+                  <span id="thread-meta" class="font-body text-label-sm text-text-secondary tabular-nums" data-design-text-token="label-sm">0 in · 0 out</span>
+                </div>
+              </div>
+              <button type="button" class="inline-flex items-center gap-xs px-md py-sm rounded-md bg-primary hover:bg-primary-hover text-on-primary font-body text-body-sm transition-colors duration-fast">
+                <span class="material-symbols-outlined text-[16px]">send</span>
+                <span data-design-text-token="body-sm">Send approved template</span>
+              </button>
+            </div>
+            <div class="flex-1 p-lg bg-surface-dim flex flex-col items-center justify-center text-center">
+              <div class="max-w-sm flex flex-col items-center gap-sm">
+                <span class="font-body text-label-sm text-text-secondary uppercase tracking-wider" data-design-text-token="label-sm">No messages yet</span>
+                <p class="font-body text-body-md text-text-secondary text-pretty" data-design-text-token="body-md">Start the conversation by sending an approved WhatsApp welcome or intake template.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var rows = document.querySelectorAll('.contact-row');
+      var emptyState = document.getElementById('ledger-empty');
+      var threadView = document.getElementById('ledger-thread');
+      var threadTitle = document.getElementById('thread-title');
+      var threadInitials = document.getElementById('thread-initials');
+      var threadMeta = document.getElementById('thread-meta');
+      var searchInput = document.getElementById('contact-search');
+
+      rows.forEach(function (row) {
+        row.addEventListener('click', function () {
+          rows.forEach(function (r) {
+            r.classList.remove('bg-primary/5', 'border-l-2', 'border-l-primary');
+          });
+          row.classList.add('bg-primary/5', 'border-l-2', 'border-l-primary');
+          threadTitle.textContent = row.dataset.contact || '';
+          threadInitials.textContent = row.dataset.initials || '';
+          threadMeta.textContent = (row.dataset.counts || '') + ' · ' + (row.dataset.time || '');
+          emptyState.classList.add('hidden');
+          threadView.classList.remove('hidden');
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          var q = searchInput.value.trim().toLowerCase();
+          rows.forEach(function (row) {
+            var text = (row.dataset.contact || '').toLowerCase();
+            row.classList.toggle('hidden', q !== '' && text.indexOf(q) === -1);
+          });
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

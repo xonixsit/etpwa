@@ -43,14 +43,6 @@ class ProcessInboundEvent implements ShouldQueue
 
         $contact = WaContact::fromPhone($item['phone']);
         
-        // Update profile_name and wa_id if available in the message item
-        if (isset($item['name']) && $item['name'] !== '') {
-            $contact->update(['profile_name' => $item['name']]);
-        }
-        if (isset($item['wa_id']) && $item['wa_id'] !== '') {
-            $contact->update(['wa_id' => $item['wa_id']]);
-        }
-        
         $attrs = [
             'wa_contact_id' => $contact->id,
             'meta_id' => $item['meta_id'],

@@ -6,13 +6,14 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class WaContact extends Model
 {
     use HasFactory;
 
     protected $fillable = [
-        'phone', 'profile_name', 'opted_out_at', 'opt_out_source', 'last_inbound_at',
+        'phone', 'profile_name', 'wa_id', 'opted_out_at', 'opt_out_source', 'last_inbound_at',
     ];
 
     protected function casts(): array
@@ -59,6 +60,11 @@ class WaContact extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(WaMessage::class)->orderBy('sent_at');
+    }
+
+    public function latestMessage(): HasOne
+    {
+        return $this->hasOne(WaMessage::class)->orderBy('sent_at', 'desc');
     }
 
     public function isOptedOut(): bool

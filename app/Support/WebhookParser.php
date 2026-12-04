@@ -65,14 +65,15 @@ class WebhookParser
     private static function profile(mixed $raw): ?array
     {
         $contact = self::arr($raw);
-        $phone = WaContact::digitsOnly(self::str($contact['wa_id'] ?? null));
+        $waId = self::nullableStr(self::path($contact, 'wa_id'), 64);
+        $phone = WaContact::digitsOnly($waId ?: self::str($contact['id'] ?? null));
         $name = self::nullableStr(self::path($contact, 'profile', 'name'), 255);
 
         if (! WaContact::isDialable($phone) || $name === null) {
             return null;
         }
 
-        return ['kind' => 'profile', 'phone' => $phone, 'name' => $name, 'raw' => $contact];
+        return ['kind' => 'profile', 'phone' => $phone, 'wa_id' => $waId, 'name' => $name, 'raw' => $contact];
     }
 
     private static function message(mixed $raw): ?array
@@ -87,12 +88,19 @@ class WebhookParser
             return null;
         }
 
+        // Extract media type and metadata
+        $msgType = self::str($m['type'] ?? null, 24);
+        $media = null;
+        if ($msgType !== 'text' && $msgType !== 'button' && $msgType !== 'interactive' && $msgType !== 'template') {
+            $media = self::path($m, $msgType);
+        }
+
         return [
             'kind' => 'message',
             'meta_id' => self::nullableStr($m['id'] ?? null, 128),
             'phone' => $phone,
             'direction' => $isOut ? WaMessage::OUT : WaMessage::IN,
-            'type' => self::str($m['type'] ?? null, 24) ?: 'unknown',
+            'type' => $msgType ?: 'unknown',
             'text' => self::nullableStr(self::path($m, 'text', 'body'))
                 ?? self::nullableStr(self::path($m, 'button', 'text'))
                 ?? self::nullableStr(self::path($m, 'interactive', 'name')),
@@ -101,6 +109,13 @@ class WebhookParser
                 ?? self::nullableStr(self::path($m, 'button', 'payload')),
             'template_name' => self::nullableStr(self::path($m, 'template', 'name'), 255),
             'template_lang' => self::nullableStr(self::path($m, 'template', 'language', 'code'), 10),
+            'media_id' => self::nullableStr(self::path($media, 'id')),
+            'media_type' => $media !== null ? $msgType : null,
+            'media_caption' => self::nullableStr(self::path($media, 'caption')),
+            'media_mime_type' => self::nullableStr(self::path($media, 'mime_type')),
+            'media_sha256' => self::nullableStr(self::path($media, 'sha256')),
+            'media_url' => self::nullableStr(self::path($media, 'url')),
+            'media_filename' => self::nullableStr(self::path($media, 'filename')),
             'sent_at' => self::ts($m['timestamp'] ?? null),
             'raw' => $m,
         ];

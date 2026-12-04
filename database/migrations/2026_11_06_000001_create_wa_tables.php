@@ -35,6 +35,13 @@ return new class extends Migration
             $table->boolean('auto_reply')->default(false);
             $table->timestamp('sent_at')->useCurrent();
             $table->longText('raw')->nullable();
+            $table->string('media_id', 128)->nullable();
+            $table->string('media_type', 24)->nullable();
+            $table->text('media_caption')->nullable();
+            $table->string('media_mime_type', 127)->nullable();
+            $table->string('media_sha256', 128)->nullable();
+            $table->text('media_url')->nullable();
+            $table->text('media_filename')->nullable();
             $table->timestamps();
             $table->index(['wa_contact_id', 'sent_at']);
             $table->index(['direction', 'status']);

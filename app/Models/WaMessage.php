@@ -30,7 +30,8 @@ class WaMessage extends Model
     protected $fillable = [
         'wa_contact_id', 'meta_id', 'direction', 'type', 'body', 'template_name',
         'template_lang', 'status', 'status_at', 'error_code', 'error_title',
-        'auto_reply', 'sent_at', 'raw',
+        'auto_reply', 'sent_at', 'raw', 'media_id', 'media_type', 'media_caption',
+        'media_mime_type', 'media_sha256', 'media_url', 'media_filename',
     ];
 
     protected function casts(): array

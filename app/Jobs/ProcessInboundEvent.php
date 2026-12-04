@@ -29,9 +29,10 @@ class ProcessInboundEvent implements ShouldQueue
     private function profile(): void
     {
         $contact = WaContact::fromPhone($this->item['phone']);
-        if ($contact->profile_name !== $this->item['name']) {
-            $contact->update(['profile_name' => $this->item['name']]);
-        }
+        $contact->update([
+            'profile_name' => $this->item['name'],
+            'wa_id' => $this->item['wa_id'] ?? null,
+        ]);
     }
 
     private function message(): void
@@ -41,6 +42,12 @@ class ProcessInboundEvent implements ShouldQueue
         $inbound = $item['direction'] === WaMessage::IN;
 
         $contact = WaContact::fromPhone($item['phone']);
+        
+        // Update profile_name if available in the message item
+        if (isset($item['name']) && $item['name'] !== '') {
+            $contact->update(['profile_name' => $item['name']]);
+        }
+        
         $attrs = [
             'wa_contact_id' => $contact->id,
             'meta_id' => $item['meta_id'],
@@ -51,6 +58,13 @@ class ProcessInboundEvent implements ShouldQueue
             'template_lang' => $item['template_lang'],
             'sent_at' => $at,
             'raw' => $item['raw'],
+            'media_id' => $item['media_id'] ?? null,
+            'media_type' => $item['media_type'] ?? null,
+            'media_caption' => $item['media_caption'] ?? null,
+            'media_mime_type' => $item['media_mime_type'] ?? null,
+            'media_sha256' => $item['media_sha256'] ?? null,
+            'media_url' => $item['media_url'] ?? null,
+            'media_filename' => $item['media_filename'] ?? null,
         ];
 
         // R27: status is only ever *claimed* for an inbound message. For an outbound echo the

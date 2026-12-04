@@ -1,66 +1,231 @@
 @extends('layout')
 @section('content')
-<p class="muted"><a href="/inbox">All contacts</a></p>
-<h2 style="margin:0">{{ $contact->display_name() }} <span class="muted">+{{ $contact->phone }}</span></h2>
-@if (session('result'))
-  <div class="ok">{{ session('result') }}</div>
-@endif
-<p class="muted">
-  {{ $contact->isOptedOut() ? 'OPTED OUT (' . $contact->opt_out_source . ' ' . $contact->opted_out_at?->toDayDateTimeString() . ')' : ($contact->windowOpen() ? 'reply window open' : 'reply window closed - approved template required') }}
-</p>
+<div class="flex flex-col bg-surface-dim" style="height:100vh;overflow:hidden;">
 
-<div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0">
-@forelse ($messages as $m)
-  <div class="bubble {{ $m->direction === 'in' ? 'in' : 'out' }}">
-    @if ($m->direction === 'out')
-      <div class="muted" style="font-size:12px">
-        {{ $m->sent_at->toDayDateTimeString() }}
-        @if ($m->type === 'template') &middot; template {{ $m->template_name }} ({{ $m->template_lang }}) @endif
-        @if ($m->status) &middot; {{ $m->status }} @endif
-      </div>
-    @endif
-    {{ $m->body ?? '(' . $m->type . ' message - text not stored here)' }}
-    @if ($m->status === 'failed')
-      <div class="err">FAILED {{ $m->error_code }}: {{ $m->error_title }}</div>
-    @endif
-    @if ($m->auto_reply)
-      <div class="auto">automatic</div>
-    @endif
-    @if ($m->direction === 'in')
-      <div class="muted" style="font-size:12px">{{ $m->sent_at->toDayDateTimeString() }}</div>
-    @endif
-  </div>
-@empty
-  <p class="muted">Nothing here yet.</p>
-@endforelse
+    <!-- Toolbar -->
+    <div class="bg-surface border-b border-border px-lg py-sm flex items-center justify-between gap-md flex-wrap shrink-0">
+        <div class="flex items-center gap-md">
+            <div class="flex items-center gap-sm pr-md border-r border-border">
+                <h1 class="font-headline text-title-lg text-text-primary whitespace-nowrap">Client inbox</h1>
+                <span class="font-body text-label-sm text-text-secondary bg-surface-container px-sm py-xs rounded-full tabular-nums whitespace-nowrap">{{ $recentContacts->count() }} contacts</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-xs">
+            <a href="/inbox" class="inline-flex items-center gap-xs px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-dim text-text-secondary font-body text-label-sm transition-colors duration-fast">
+                <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+                All contacts
+            </a>
+        </div>
+    </div>
+
+    <!-- Split -->
+    <main style="flex:1;overflow:hidden;display:grid;grid-template-columns:380px minmax(0,1fr);">
+
+        <!-- Left: Recent contacts list -->
+        <section class="bg-surface border-r border-border" style="display:flex;flex-direction:column;min-height:0;overflow:hidden;">
+            <div style="flex:1;overflow-y:auto;">
+                @foreach ($recentContacts as $c)
+                    <a href="/inbox/{{ $c->id }}"
+                       class="flex items-start gap-md p-md hover:bg-surface-dim transition-colors duration-fast border-b border-border {{ $c->id === $contact->id ? 'bg-primary/5 border-l-4 border-l-primary' : '' }}"
+                       style="text-decoration:none;">
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 {{ $c->id === $contact->id ? 'bg-primary text-on-primary' : 'bg-primary/10 text-primary' }}">
+                            <span class="material-symbols-outlined text-[18px]">person</span>
+                        </div>
+                        <div class="flex-1 min-w-0 flex flex-col gap-xs">
+                            <div class="flex items-baseline justify-between gap-sm">
+                                <span class="font-headline text-body-sm font-semibold text-text-primary truncate">{{ $c->display_name() }}</span>
+                                <span class="font-body text-label-sm text-text-muted shrink-0">{{ $c->last_inbound_at ? $c->last_inbound_at->diffForHumans() : '' }}</span>
+                            </div>
+                            <p class="font-body text-label-sm text-text-secondary truncate" style="margin:0;">
+                                {{ $c->latestMessage ? ($c->latestMessage->type === 'text' ? $c->latestMessage->body : ucfirst($c->latestMessage->type)) : 'No messages' }}
+                            </p>
+                            <div class="flex items-center gap-sm">
+                                @if ($c->isOptedOut())
+                                    <span class="font-body text-label-sm text-red-500">Opted out</span>
+                                @elseif ($c->windowOpen())
+                                    <span class="font-body text-label-sm text-green-600">● Window open</span>
+                                @else
+                                    <span class="font-body text-label-sm text-text-muted">Template only</span>
+                                @endif
+                            </div>
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+
+        <!-- Right: Conversation -->
+        <section style="display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#fff;">
+
+            <!-- Contact header -->
+            <div class="bg-surface border-b border-border px-lg py-md flex items-center justify-between gap-md shrink-0">
+                <div class="flex items-center gap-md">
+                    <div class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-[20px]">person</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="font-headline font-semibold text-text-primary">{{ $contact->display_name() }}</span>
+                        <span class="font-body text-label-sm text-text-secondary">+{{ $contact->phone }}</span>
+                    </div>
+                    @if ($contact->isOptedOut())
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-body text-label-sm uppercase tracking-wide">Opted Out</span>
+                    @elseif ($contact->windowOpen())
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-body text-label-sm uppercase tracking-wide">● Window Open</span>
+                    @else
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container text-text-secondary font-body text-label-sm uppercase tracking-wide">Template Only</span>
+                    @endif
+                </div>
+                <div class="flex items-center gap-sm font-body text-label-sm text-text-muted">
+                    <span>{{ $contact->inbound_count }} in</span>
+                    <span>·</span>
+                    <span>{{ $contact->outbound_count }} out</span>
+                </div>
+            </div>
+
+            @if (session('result'))
+                <div class="px-lg py-sm bg-green-50 border-b border-green-200 font-body text-body-sm text-green-800 shrink-0">
+                    <span class="material-symbols-outlined text-[16px] align-middle">check_circle</span>
+                    {{ session('result') }}
+                </div>
+            @endif
+
+            <!-- Messages -->
+            <div id="message-list" style="flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:12px;">
+                @if ($messages->count() === 0)
+                    <div style="flex:1;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:14px;">
+                        No messages yet for this contact.
+                    </div>
+                @else
+                    @foreach ($messages as $m)
+                        <div style="display:flex;{{ $m->direction === 'in' ? 'justify-content:flex-start' : 'justify-content:flex-end' }}">
+                            <div style="max-width:65%;{{ $m->direction === 'in'
+                                ? 'background:#f8fafc;border:1px solid #e2e8f0;'
+                                : 'background:#f0faf7;border:1px solid #bbf0e0;' }} border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:4px;">
+
+                                <div style="font-size:10px;color:#64748b;margin-bottom:4px;">
+                                    <strong>Debug:</strong> Type: {{ $m->type }} | Body: {{ $m->body ?? 'null' }} | Template: {{ $m->template_name ?? 'none' }}
+                                </div>
+                                @if ($m->direction === 'out')
+                                    <span style="font-size:11px;font-weight:600;color:#0c6b58;text-transform:uppercase;letter-spacing:0.05em;">
+                                        {{ $m->type === 'template' ? 'Template: ' . $m->template_name : 'You' }}
+                                    </span>
+                                @endif
+
+                                @if (in_array($m->type, ['text', 'unknown', 'button', 'interactive']))
+                                    <p style="margin:0;font-size:14px;color:#0f172a;line-height:1.5;">{{ $m->body ?? '—' }}</p>
+                                @elseif ($m->type === 'template')
+                                    <p style="margin:0;font-size:14px;color:#0f172a;line-height:1.5;">{{ $m->body ?? '(template message)' }}</p>
+                                @else
+                                    <div style="display:flex;align-items:center;gap:8px;">
+                                        <span class="material-symbols-outlined" style="font-size:20px;color:#475569;">
+                                            @if (in_array($m->type, ['image', 'sticker'])) image
+                                            @elseif ($m->type === 'video') videocam
+                                            @elseif ($m->type === 'audio') mic
+                                            @elseif ($m->type === 'document') description
+                                            @else attach_file @endif
+                                        </span>
+                                        <div>
+                                            <div style="font-size:13px;color:#0f172a;">{{ ucfirst($m->type) }}{{ $m->media_filename ? ': ' . $m->media_filename : '' }}</div>
+                                            @if ($m->media_caption)<div style="font-size:12px;color:#475569;">{{ $m->media_caption }}</div>@endif
+                                        </div>
+                                    </div>
+                                @endif
+
+                                @if ($m->status === 'failed')
+                                    <div style="font-size:11px;color:#dc2626;">✕ Failed{{ $m->error_title ? ': ' . $m->error_title : '' }}</div>
+                                @endif
+
+                                @if ($m->auto_reply)
+                                    <div style="font-size:11px;color:#b7791f;text-transform:uppercase;letter-spacing:0.05em;">Auto reply</div>
+                                @endif
+
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                                    <span style="font-size:11px;color:#94a3b8;">{{ $m->sent_at->format('M j, g:i a') }}</span>
+                                    @if ($m->direction === 'out' && $m->status)
+                                        <span style="font-size:11px;color:#94a3b8;">
+                                            @if ($m->status === 'read') ✓✓
+                                            @elseif ($m->status === 'delivered') ✓✓
+                                            @elseif ($m->status === 'sent') ✓
+                                            @else {{ $m->status }} @endif
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                @endif
+            </div>
+
+            <!-- Compose -->
+            <div class="bg-surface border-t border-border shrink-0" style="padding:16px;">
+
+                @if ($contact->isOptedOut())
+                    <div style="padding:12px 16px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:14px;color:#dc2626;">
+                        This contact has opted out. No messages can be sent.
+                    </div>
+
+                @else
+
+                    @if ($contact->windowOpen())
+                        {{-- Free-form reply --}}
+                        <form method="POST" action="/inbox/{{ $contact->id }}/reply" style="margin-bottom:12px;">
+                            @csrf
+                            <div style="display:flex;gap:8px;align-items:flex-end;">
+                                <textarea name="body" rows="2" placeholder="Type a reply… (24-hour window is open)"
+                                    style="flex:1;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;font-size:14px;font-family:inherit;resize:none;min-height:56px;outline:none;background:#f8fafc;">{{ old('body') }}</textarea>
+                                <button type="submit"
+                                    style="display:inline-flex;align-items:center;gap:6px;padding:10px 20px;background:#0c6b58;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;height:56px;">
+                                    <span class="material-symbols-outlined" style="font-size:18px;">send</span>
+                                    Send
+                                </button>
+                            </div>
+                            @error('body')<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $message }}</div>@enderror
+                            @foreach ($errors->get('window') as $e)<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $e }}</div>@endforeach
+                        </form>
+                    @else
+                        <div style="padding:8px 12px;background:#fefce8;border:1px solid #fde68a;border-radius:6px;font-size:13px;color:#92400e;margin-bottom:12px;">
+                            <span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">schedule</span>
+                            24-hour window closed — use an approved template below.
+                        </div>
+                    @endif
+
+                    {{-- Template --}}
+                    <form method="POST" action="/inbox/{{ $contact->id }}/template">
+                        @csrf
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <select name="template" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;background:#fff;outline:none;flex:1;min-width:160px;">
+                                @foreach ($choices as $choice)<option value="{{ $choice }}">{{ $choice }}</option>@endforeach
+                            </select>
+                            <input name="language" value="en" placeholder="lang" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:14px;font-family:inherit;width:64px;outline:none;">
+                            <input name="variables" value="{{ $contact->profile_name }}" placeholder="Variables, comma separated" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;flex:2;min-width:140px;outline:none;">
+                            <button type="submit"
+                                style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#fff;color:#0c6b58;border:1px solid #0c6b58;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;">
+                                <span class="material-symbols-outlined" style="font-size:16px;">description</span>
+                                Send Template
+                            </button>
+                        </div>
+                        @foreach ($errors->get('template') as $e)<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $e }}</div>@endforeach
+                    </form>
+
+                @endif
+
+                {{-- Opt out --}}
+                @if (!$contact->isOptedOut())
+                    <form method="POST" action="/inbox/{{ $contact->id }}/opt-out" style="margin-top:12px;">
+                        @csrf
+                        <button type="submit" style="background:none;border:none;font-size:12px;color:#94a3b8;cursor:pointer;padding:0;">
+                            Mark opted out — stops all automatic messages to this number
+                        </button>
+                    </form>
+                @endif
+
+            </div>
+        </section>
+    </main>
 </div>
 
-<form method="POST" action="/inbox/{{ $contact->id }}/reply">
-  @csrf
-  <label class="muted">Reply (free-form, needs an open window)</label>
-  <textarea name="body">{{ old('body') }}</textarea>
-  @error('body')<div class="err">{{ $message }}</div>@enderror
-  @foreach ($errors->get('window') as $e) <div class="err">{{ $e }}</div> @endforeach
-  <div style="margin-top:8px"><button type="submit">Send reply</button></div>
-</form>
-
-<form method="POST" action="/inbox/{{ $contact->id }}/template" style="margin-top:18px">
-  @csrf
-  <label class="muted">Approved template (works outside the window)</label>
-  <div>
-    <select name="template">
-      @foreach ($choices as $choice) <option value="{{ $choice }}">{{ $choice }}</option> @endforeach
-    </select>
-    <input name="language" value="en" size="6" placeholder="lang">
-    <input name="variables" value="{{ $contact->profile_name }}" size="24" placeholder="body variables, comma separated">
-  </div>
-  @foreach ($errors->get('template') as $e) <div class="err">{{ $e }}</div> @endforeach
-  <div style="margin-top:8px"><button type="submit">Send template</button></div>
-</form>
-
-<form method="POST" action="/inbox/{{ $contact->id }}/opt-out" style="margin-top:18px">
-  @csrf
-  <button type="submit" style="background:#9aa4b2">Mark opted out</button>
-  <span class="muted">stops every automatic message to this number</span>
-</form>
+<script>
+    const list = document.getElementById('message-list');
+    if (list) list.scrollTop = list.scrollHeight;
+</script>
 @endsection

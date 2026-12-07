@@ -48,9 +48,17 @@
             <div class="relative">
                 <button type="button" id="date-range-btn" class="inline-flex items-center gap-xs px-3 py-1.5 bg-surface border border-border hover:bg-surface-dim rounded-md font-body text-body-sm text-text-primary shrink-0 transition-colors duration-fast">
                     <span class="material-symbols-outlined text-[16px] text-text-secondary">calendar_today</span>
-                    <span>All time</span>
+                    <span id="date-range-text"><?php echo e($since === 'today' ? 'Today' : ($since === 'yesterday' ? 'Yesterday' : ($since === 'last_7_days' ? 'Last 7 days' : ($since === 'last_30_days' ? 'Last 30 days' : 'All time')))); ?></span>
                     <span class="material-symbols-outlined text-[16px] text-text-secondary">expand_more</span>
                 </button>
+                <div class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-border py-1 z-50" id="date-range-dropdown">
+                    <a href="<?php echo e(route('inbox', array_filter(['q' => $q, 'filter' => $filter, 'since' => 'today']))); ?>" class="block px-4 py-2 text-sm text-text-primary hover:bg-surface-dim<?php echo e($since === 'today' ? ' bg-primary/5 text-primary font-medium' : ''); ?>">Today</a>
+                    <a href="<?php echo e(route('inbox', array_filter(['q' => $q, 'filter' => $filter, 'since' => 'yesterday']))); ?>" class="block px-4 py-2 text-sm text-text-primary hover:bg-surface-dim<?php echo e($since === 'yesterday' ? ' bg-primary/5 text-primary font-medium' : ''); ?>">Yesterday</a>
+                    <a href="<?php echo e(route('inbox', array_filter(['q' => $q, 'filter' => $filter, 'since' => 'last_7_days']))); ?>" class="block px-4 py-2 text-sm text-text-primary hover:bg-surface-dim<?php echo e($since === 'last_7_days' ? ' bg-primary/5 text-primary font-medium' : ''); ?>">Last 7 days</a>
+                    <a href="<?php echo e(route('inbox', array_filter(['q' => $q, 'filter' => $filter, 'since' => 'last_30_days']))); ?>" class="block px-4 py-2 text-sm text-text-primary hover:bg-surface-dim<?php echo e($since === 'last_30_days' ? ' bg-primary/5 text-primary font-medium' : ''); ?>">Last 30 days</a>
+                    <div class="border-t border-border my-1"></div>
+                    <a href="<?php echo e(route('inbox', array_filter(['q' => $q, 'filter' => $filter]))); ?>" class="block px-4 py-2 text-sm text-text-primary hover:bg-surface-dim<?php echo e($since === null ? ' bg-primary/5 text-primary font-medium' : ''); ?>">All time</a>
+                </div>
             </div>
         </div>
 
@@ -180,6 +188,24 @@
                 const text = (row.dataset.contact || '').toLowerCase();
                 row.classList.toggle('hidden', q !== '' && text.indexOf(q) === -1);
             });
+        });
+    }
+
+    // Date range dropdown
+    const dateRangeBtn = document.getElementById('date-range-btn');
+    const dateRangeDropdown = document.getElementById('date-range-dropdown');
+    const dateRangeText = document.getElementById('date-range-text');
+
+    if (dateRangeBtn && dateRangeDropdown) {
+        dateRangeBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            dateRangeDropdown.classList.toggle('hidden');
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!dateRangeBtn.contains(e.target) && !dateRangeDropdown.contains(e.target)) {
+                dateRangeDropdown.classList.add('hidden');
+            }
         });
     }
 })();

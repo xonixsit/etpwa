@@ -16,15 +16,17 @@ class InboxController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $filter = $this->normalizeFilter($request->query('filter'));
+        $since = $request->query('since');
 
-        $contacts = $this->contactQuery($q, $filter)
+        $contacts = $this->contactQuery($q, $filter, $since)
             ->paginate(30);
 
         return view('inbox.contacts', [
             'contacts' => $contacts,
             'q' => $q,
             'filter' => $filter,
-            'counts' => $this->filterCounts($q),
+            'since' => $since,
+            'counts' => $this->filterCounts($q, $since),
         ]);
     }
 
@@ -39,29 +41,58 @@ class InboxController extends Controller
         }
 
         $messages = $contact->messages()->get();
+        $templates = $this->fetchTemplates();
+        $choices = array_keys($templates);
 
         return view('inbox.thread', [
             'contact' => $contact,
             'recentContacts' => $recentContacts,
             'totalContactsCount' => $totalContactsCount,
             'messages' => $messages,
-            'choices' => $this->fetchTemplates(),
+            'choices' => $choices,
+            'templateLanguages' => $templates,
         ]);
     }
 
-    private function contactQuery(string $q = '', string $filter = 'all'): Builder
+    private function contactQuery(string $q = '', string $filter = 'all', string $since = null): Builder
     {
         $windowHours = (int) config('whatsapp.window_hours', 24);
         $windowCutoff = now()->subHours($windowHours);
 
-        return WaContact::query()
+        $query = WaContact::query()
             ->with(['latestMessage:id,wa_contact_id,direction,type,body,template_name,sent_at,status'])
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($inner) use ($q) {
                     $inner->where('phone', 'like', '%'.$q.'%')
                         ->orWhere('profile_name', 'like', '%'.$q.'%');
                 });
+            });
+
+        // Date range filter
+        if ($since) {
+            $query->when($since === 'today', function ($q) {
+                $q->whereDate('last_inbound_at', '>=', now()->startOfDay())
+                    ->orWhereDate('created_at', '>=', now()->startOfDay());
             })
+            ->when($since === 'yesterday', function ($q) {
+                $q->whereDate('last_inbound_at', '>=', now()->subDay()->startOfDay())
+                    ->whereDate('last_inbound_at', '<', now()->startOfDay())
+                    ->orWhere(function ($q2) {
+                        $q2->whereDate('created_at', '>=', now()->subDay()->startOfDay())
+                            ->whereDate('created_at', '<', now()->startOfDay());
+                    });
+            })
+            ->when($since === 'last_7_days', function ($q) {
+                $q->whereDate('last_inbound_at', '>=', now()->subDays(7))
+                    ->orWhereDate('created_at', '>=', now()->subDays(7));
+            })
+            ->when($since === 'last_30_days', function ($q) {
+                $q->whereDate('last_inbound_at', '>=', now()->subDays(30))
+                    ->orWhereDate('created_at', '>=', now()->subDays(30));
+            });
+        }
+
+        return $query
             ->when($filter === 'needs_reply', function (Builder $query) use ($windowCutoff) {
                 $query->whereNull('opted_out_at')
                     ->where('last_inbound_at', '>', $windowCutoff)
@@ -81,15 +112,15 @@ class InboxController extends Controller
             ->orderByDesc('id');
     }
 
-    private function filterCounts(string $q): array
+    private function filterCounts(string $q, string $since = null): array
     {
-        $baseQuery = $this->contactQuery($q);
+        $baseQuery = $this->contactQuery($q, 'all', $since);
         
         return [
             'all' => $baseQuery->count(),
-            'needs_reply' => $this->contactQuery($q, 'needs_reply')->count(),
-            'template_only' => $this->contactQuery($q, 'template_only')->count(),
-            'opted_out' => $this->contactQuery($q, 'opted_out')->count(),
+            'needs_reply' => $this->contactQuery($q, 'needs_reply', $since)->count(),
+            'template_only' => $this->contactQuery($q, 'template_only', $since)->count(),
+            'opted_out' => $this->contactQuery($q, 'opted_out', $since)->count(),
         ];
     }
 
@@ -116,22 +147,39 @@ class InboxController extends Controller
                 $res = \Illuminate\Support\Facades\Http::withToken($token)
                     ->timeout(8)
                     ->get("https://graph.facebook.com/v20.0/{$wabaId}/message_templates", [
-                        'fields' => 'name,status,language',
+                        'fields' => 'name,status,language,components',
                         'limit'  => 200,
                     ]);
 
-                if ($res->failed()) {
-                    return config('whatsapp.template_choices', []);
+                $data = $res->json('data', []);
+
+                // Build templates array: name => language
+                $templates = [];
+                foreach ($data as $template) {
+                    if ($template['status'] === 'APPROVED' && !empty($template['name'])) {
+                        $templates[$template['name']] = $template['language'] ?? 'en';
+                    }
                 }
 
-                // Only return APPROVED templates, keyed by name
-                return collect($res->json('data', []))
-                    ->where('status', 'APPROVED')
-                    ->pluck('name')
-                    ->unique()
-                    ->sort()
-                    ->values()
-                    ->all();
+                // Also store params count
+                $paramsCount = [];
+                foreach ($data as $template) {
+                    if ($template['status'] === 'APPROVED' && !empty($template['name'])) {
+                        $paramCount = 0;
+                        if (isset($template['components']) && is_array($template['components'])) {
+                            foreach ($template['components'] as $component) {
+                                if ($component['type'] === 'BODY' && isset($component['text'])) {
+                                    $paramCount = preg_match_all('/\{\{\d+\}\}/', $component['text']);
+                                    break;
+                                }
+                            }
+                        }
+                        $paramsCount[$template['name']] = $paramCount;
+                    }
+                }
+                cache()->put('wa_template_params', $paramsCount, 600);
+
+                return $templates;
             } catch (\Throwable) {
                 return config('whatsapp.template_choices', []);
             }
@@ -159,17 +207,30 @@ class InboxController extends Controller
 
     public function template(Request $request, WaContact $contact, WhatsAppSender $sender)
     {
+        $templates = $this->fetchTemplates();
+        $choices = array_keys($templates);
+        $paramsCount = cache()->get('wa_template_params', []);
+        
         $data = $request->validate([
-            'template' => ['required', 'string', Rule::in(config('whatsapp.template_choices'))],
-            'language' => ['required', 'string', 'max:10'],
+            'template' => ['required', 'string', Rule::in($choices)],
             'variables' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $variables = array_values(array_filter(array_map('trim',
-            explode(',', (string) ($data['variables'] ?? '')))));
+        // Only parse variables if the template expects them
+        $variables = [];
+        $expectedParams = $paramsCount[$data['template']] ?? 0;
+        if ($expectedParams > 0 && $data['variables']) {
+            $variables = array_values(array_filter(array_map('trim',
+                explode(',', (string) ($data['variables'] ?? '')))));
+            // Limit to expected params count
+            $variables = array_slice($variables, 0, $expectedParams);
+        }
+
+        // Get the correct language for this template from Meta
+        $language = $templates[$data['template']] ?? 'en';
 
         try {
-            $message = $sender->sendTemplate($contact->phone, $data['template'], $data['language'], $variables);
+            $message = $sender->sendTemplate($contact->phone, $data['template'], $language, $variables);
         } catch (SuppressedContactException $e) {
             return back()->withInput()->withErrors(['template' => $e->getMessage()]);
         }

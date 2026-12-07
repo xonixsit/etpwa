@@ -366,7 +366,7 @@
                         </div>
 
                         <!-- Field: Casework Desk Assignment -->
-                        <div class="form-group">
+                        <!-- <div class="form-group">
                             <label class="form-label" for="office">Practice Office &amp; Jurisdiction</label>
                             <div class="relative">
                                 <span class="material-symbols-outlined absolute left-3 text-[18px] pointer-events-none">domain</span>
@@ -378,7 +378,7 @@
                                 </select>
                                 <span class="material-symbols-outlined absolute right-3 text-[18px] pointer-events-none">unfold_more</span>
                             </div>
-                        </div>
+                        </div> -->
 
                         <!-- Persistence Verification Checkbox -->
                         <div class="flex items-center justify-between pt-space-xs">

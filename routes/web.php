@@ -34,4 +34,20 @@ Route::middleware('auth')->group(function () {
     Route::post('/inbox/{contact}/reply', [InboxController::class, 'reply'])->name('inbox.reply');
     Route::post('/inbox/{contact}/template', [InboxController::class, 'template'])->name('inbox.template');
     Route::post('/inbox/{contact}/opt-out', [InboxController::class, 'optOut'])->name('inbox.optout');
+    
+    Route::get('/debug-templates', function () {
+        $token = config('whatsapp.token');
+        $wabaId = config('whatsapp.waba_id');
+        $res = \Illuminate\Support\Facades\Http::withToken($token)
+            ->timeout(8)
+            ->get("https://graph.facebook.com/v20.0/{$wabaId}/message_templates", [
+                'fields' => 'name,status,language,components',
+                'limit' => 200,
+            ]);
+        return response()->json([
+            'status' => $res->status(),
+            'headers' => $res->headers(),
+            'body' => $res->json(),
+        ]);
+    })->name('debug.templates');
 });

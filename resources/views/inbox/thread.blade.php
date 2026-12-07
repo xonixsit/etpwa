@@ -222,10 +222,9 @@
                     <form method="POST" action="/inbox/{{ $contact->id }}/template">
                         @csrf
                         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                            <select name="template" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;background:#fff;outline:none;flex:1;min-width:160px;">
+                            <select name="template" id="template-select" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;background:#fff;outline:none;flex:1;min-width:160px;">
                                 @foreach ($choices as $choice)<option value="{{ $choice }}">{{ $choice }}</option>@endforeach
                             </select>
-                            <input name="language" value="en" placeholder="lang" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:14px;font-family:inherit;width:64px;outline:none;">
                             <input name="variables" value="{{ $contact->profile_name }}" placeholder="Variables, comma separated" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;flex:2;min-width:140px;outline:none;">
                             <button type="submit"
                                 style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#fff;color:#0c6b58;border:1px solid #0c6b58;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;">

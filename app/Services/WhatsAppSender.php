@@ -53,6 +53,38 @@ class WhatsAppSender
         );
     }
 
+    public function sendDocument(string $phone, string $documentUrl, ?string $caption = null,
+        ?string $filename = null, bool $autoReply = false,
+        bool $allowSuppressed = false): WaMessage
+    {
+        $payload = [
+            'messaging_product' => 'whatsapp',
+            'to' => $phone,
+            'type' => 'document',
+            'document' => ['link' => $documentUrl]
+        ];
+
+        if ($caption !== null) {
+            $payload['document']['caption'] = $caption;
+        }
+        if ($filename !== null) {
+            $payload['document']['filename'] = $filename;
+        }
+
+        $attrs = [
+            'direction' => WaMessage::OUT,
+            'type' => 'document',
+            'media_url' => $documentUrl,
+            'media_filename' => $filename,
+            'auto_reply' => $autoReply
+        ];
+        if ($caption !== null) {
+            $attrs['body'] = $caption;
+        }
+
+        return $this->post($payload, $phone, $attrs, $allowSuppressed);
+    }
+
     private static function str(mixed $v, int $max): string
     {
         $s = match (true) {

@@ -240,6 +240,40 @@ class InboxController extends Controller
             : 'Template sent.');
     }
 
+    public function sendDocument(Request $request, WaContact $contact, WhatsAppSender $sender)
+    {
+        $data = $request->validate([
+            'file' => ['required', 'file', 'max:10240'], // 10MB max
+            'caption' => ['nullable', 'string', 'max:1024'],
+        ]);
+
+        try {
+            // Upload file to a public URL first (e.g., store in storage/app/public and publish)
+            // For now, assuming the file is already accessible via URL
+            // In production, you'd upload to storage and get a public URL
+            
+            $file = $data['file'];
+            $filename = $file->getClientOriginalName();
+            $mimeType = $file->getMimeType();
+            
+            // Store file in storage
+            $path = $file->store('documents', 'public');
+            $url = storage_path('app/public/' . $path);
+            
+            // For local development, you'd need to make this accessible via HTTP
+            // For production, upload to S3 or similar and use the public URL
+            $documentUrl = asset('storage/' . $path);
+            
+            $message = $sender->sendDocument($contact->phone, $documentUrl, $data['caption'] ?? null, $filename);
+        } catch (SuppressedContactException $e) {
+            return back()->withInput()->withErrors(['file' => $e->getMessage()]);
+        }
+
+        return back()->with('result', $message->status === WaMessage::FAILED
+            ? 'Meta refused ('.$message->error_code.'): '.$message->error_title
+            : 'Document sent.');
+    }
+
     public function optOut(WaContact $contact)
     {
         $contact->optOut('manual');

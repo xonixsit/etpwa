@@ -33,6 +33,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/media/{message}', [InboxController::class, 'downloadMedia'])->name('inbox.media.download');
     Route::post('/inbox/{contact}/reply', [InboxController::class, 'reply'])->name('inbox.reply');
     Route::post('/inbox/{contact}/template', [InboxController::class, 'template'])->name('inbox.template');
+    Route::post('/inbox/{contact}/send-document', [InboxController::class, 'sendDocument'])->name('inbox.send.document');
     Route::post('/inbox/{contact}/opt-out', [InboxController::class, 'optOut'])->name('inbox.optout');
     
     Route::get('/debug-templates', function () {

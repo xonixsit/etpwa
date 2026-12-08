@@ -218,6 +218,22 @@
                         </div>
                     @endif
 
+                    {{-- Send Document Form --}}                    
+                    <form method="POST" action="/inbox/{{ $contact->id }}/send-document" enctype="multipart/form-data" style="margin-bottom:12px;">
+                        @csrf
+                        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+                            <input type="file" name="file" accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*,video/*,audio/*" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;outline:none;flex:1;min-width:140px;">
+                            <input type="text" name="caption" placeholder="Caption (optional)" style="flex:2;min-width:140px;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;outline:none;">
+                            <button type="submit"
+                                style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#fff;color:#0c6b58;border:1px solid #0c6b58;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;">
+                                <span class="material-symbols-outlined" style="font-size:16px;">attach_file</span>
+                                Send Document
+                            </button>
+                        </div>
+                        @error('file')<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $message }}</div>@enderror
+                        @foreach ($errors->get('file') as $e)<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $e }}</div>@endforeach
+                    </form>
+
                     {{-- Template --}}
                     <form method="POST" action="/inbox/{{ $contact->id }}/template">
                         @csrf

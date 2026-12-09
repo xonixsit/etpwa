@@ -248,30 +248,124 @@ class InboxController extends Controller
         ]);
 
         try {
-            // Upload file to a public URL first (e.g., store in storage/app/public and publish)
-            // For now, assuming the file is already accessible via URL
-            // In production, you'd upload to storage and get a public URL
-            
             $file = $data['file'];
             $filename = $file->getClientOriginalName();
             $mimeType = $file->getMimeType();
             
-            // Store file in storage
-            $path = $file->store('documents', 'public');
-            $url = storage_path('app/public/' . $path);
+            // Upload to Meta's servers first using the Media Upload API
+            $token = (string) config('whatsapp.token', '');
+            $phoneId = (string) config('whatsapp.phone_id', '');
             
-            // For local development, you'd need to make this accessible via HTTP
-            // For production, upload to S3 or similar and use the public URL
-            $documentUrl = asset('storage/' . $path);
+            if ($token === '' || $phoneId === '') {
+                return back()->withInput()->withErrors(['file' => 'WhatsApp token or phone ID not configured']);
+            }
             
-            $message = $sender->sendDocument($contact->phone, $documentUrl, $data['caption'] ?? null, $filename);
+            // Upload file to Meta's servers
+            $url = "https://graph.facebook.com/v20.0/{$phoneId}/media";
+            $ch = curl_init($url);
+            
+            $cfile = new CURLFile($file->getRealPath(), $mimeType, $filename);
+            
+            $postFields = [
+                'messaging_product' => 'whatsapp',
+                'file' => $cfile,
+            ];
+            
+            if ($data['caption']) {
+                $postFields['caption'] = $data['caption'];
+            }
+            
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Authorization: Bearer ' . $token,
+            ]);
+            curl_setopt($ch, CURLOPT_POST, 1);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $postFields);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+            
+            $response = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            
+            if ($httpCode !== 200) {
+                $error = json_decode($response, true);
+                return back()->withInput()->withErrors(['file' => 'Failed to upload to Meta: ' . ($error['error']['message'] ?? 'Unknown error')]);
+            }
+            
+            $result = json_decode($response, true);
+            $mediaId = $result['id'] ?? null;
+            
+            if (!$mediaId) {
+                return back()->withInput()->withErrors(['file' => 'Failed to get media ID from Meta']);
+            }
+            
+            // Send document using the media ID
+            $payload = [
+                'messaging_product' => 'whatsapp',
+                'to' => $contact->phone,
+                'type' => 'document',
+                'document' => ['id' => $mediaId]
+            ];
+            
+            if ($data['caption']) {
+                $payload['document']['caption'] = $data['caption'];
+            }
+            
+            // Store the media ID for future reference
+            $message = WaMessage::record([
+                'wa_contact_id' => $contact->id,
+                'meta_id' => null,
+                'direction' => WaMessage::OUT,
+                'type' => 'document',
+                'body' => $data['caption'] ?? null,
+                'media_id' => $mediaId,
+                'media_filename' => $filename,
+                'media_mime_type' => $mimeType,
+                'sent_at' => now(),
+                'raw' => $payload,
+            ]);
+            
+            // Now send to Meta
+            $sendUrl = "https://graph.facebook.com/v20.0/{$phoneId}/messages";
+            $ch = curl_init($sendUrl);
+            
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Authorization: Bearer ' . $token,
+                'Content-Type: application/json',
+            ]);
+            curl_setopt($ch, CURLOPT_POST, 1);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+            
+            $sendResponse = curl_exec($ch);
+            $sendHttpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            
+            if ($sendHttpCode !== 200) {
+                $error = json_decode($sendResponse, true);
+                $message->update([
+                    'status' => WaMessage::FAILED,
+                    'error_code' => $error['error']['code'] ?? $sendHttpCode,
+                    'error_title' => $error['error']['message'] ?? 'Send failed',
+                ]);
+                return back()->withInput()->withErrors(['file' => 'Failed to send: ' . ($error['error']['message'] ?? 'Unknown error')]);
+            }
+            
+            $sendResult = json_decode($sendResponse, true);
+            $wamid = $sendResult['messages'][0]['id'] ?? null;
+            
+            $message->update([
+                'meta_id' => $wamid,
+                'status' => WaMessage::SENT,
+            ]);
+            
+            return back()->with('result', 'Document sent successfully');
         } catch (SuppressedContactException $e) {
             return back()->withInput()->withErrors(['file' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            return back()->withInput()->withErrors(['file' => 'Error: ' . $e->getMessage()]);
         }
-
-        return back()->with('result', $message->status === WaMessage::FAILED
-            ? 'Meta refused ('.$message->error_code.'): '.$message->error_title
-            : 'Document sent.');
     }
 
     public function optOut(WaContact $contact)

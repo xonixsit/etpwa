@@ -159,8 +159,12 @@ class WebhookParser
      * have to stop as soon as a level is not an array. Keys may be ints because
      * `errors` is a list.
      */
-    private static function path(array $row, string|int ...$keys): mixed
+    private static function path(?array $row, string|int ...$keys): mixed
     {
+        if ($row === null) {
+            return null;
+        }
+
         $cursor = $row;
 
         foreach ($keys as $key) {

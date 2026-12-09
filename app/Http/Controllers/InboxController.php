@@ -313,37 +313,55 @@ class InboxController extends Controller
         $url = $message->media_url;
         
         if (str_contains($url, 'lookaside.fbsbx.com')) {
+            // For Facebook media URLs, try multiple token approaches
+            $token = (string) config('whatsapp.token', '');
+            
+            // Try with query param
+            $finalUrl = $url;
             if (!str_contains($url, '?')) {
-                $url .= '?access_token=' . $token;
+                $finalUrl .= '?access_token=' . $token;
             } else {
-                $url .= '&access_token=' . $token;
+                $finalUrl .= '&access_token=' . $token;
             }
             
             try {
-                $response = \Illuminate\Support\Facades\Http::timeout(30)->get($url);
+                $response = \Illuminate\Support\Facades\Http::timeout(30)->get($finalUrl);
                 
-                \Log::info('Facebook media response', [
+                if ($response->successful() && $response->body() !== 'Media not available') {
+                    goto store_and_return;
+                }
+                
+                \Log::info('Facebook media with query param failed', [
                     'status' => $response->status(),
-                    'headers' => $response->headers(),
-                    'body' => substr($response->body(), 0, 500),
-                    'message_id' => $message->id,
-                    'media_url' => $message->media_url
+                    'body' => substr($response->body(), 0, 200)
                 ]);
-                
-                if ($response->status() === 404) {
-                    abort(404, 'Media expired or not available');
-                }
-                if ($response->body() === 'Media not available' || $response->body() === 'The media has expired') {
-                    abort(404, 'Media expired or not available');
-                }
             } catch (\Throwable $e) {
-                \Log::error('Media download error: ' . $e->getMessage(), [
-                    'message_id' => $message->id,
-                    'media_url' => $message->media_url,
-                    'error' => $e->getMessage()
-                ]);
-                abort(500, 'Error downloading media: ' . $e->getMessage());
+                \Log::warning('Media download with query param error: ' . $e->getMessage());
             }
+            
+            // Try with Bearer token
+            try {
+                $response = \Illuminate\Support\Facades\Http::withToken($token)->timeout(30)->get($url);
+                
+                if ($response->successful() && $response->body() !== 'Media not available') {
+                    goto store_and_return;
+                }
+                
+                \Log::info('Facebook media with Bearer token failed', [
+                    'status' => $response->status(),
+                    'body' => substr($response->body(), 0, 200)
+                ]);
+            } catch (\Throwable $e) {
+                \Log::warning('Media download with Bearer token error: ' . $e->getMessage());
+            }
+            
+            \Log::error('Facebook media download failed - both token methods failed', [
+                'message_id' => $message->id,
+                'media_url' => $url
+            ]);
+            abort(404, 'Media not available');
+            
+            store_and_return:
         } else {
             try {
                 $response = \Illuminate\Support\Facades\Http::withToken($token)->timeout(30)->get($url);
@@ -363,7 +381,13 @@ class InboxController extends Controller
                 'message_id' => $message->id,
                 'media_url' => $message->media_url
             ]);
-            abort(404, 'Media not available');
+            
+            // Check if media was received recently and might be downloadable
+            if ($message->direction === 'in' && $message->sent_at && $message->sent_at->gt(now()->subDays(1))) {
+                abort(500, 'Media temporarily unavailable. It will be available once the system processes this message.');
+            } else {
+                abort(404, 'Media expired or not available. WhatsApp only stores media for ~48 hours.');
+            }
         }
 
         $contentType = $response->header('Content-Type');

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\MachineController;
 use App\Http\Controllers\VTigerController;
@@ -36,6 +37,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/inbox/{contact}/template', [InboxController::class, 'template'])->name('inbox.template');
     Route::post('/inbox/{contact}/send-document', [InboxController::class, 'sendDocument'])->name('inbox.send.document');
     Route::post('/inbox/{contact}/opt-out', [InboxController::class, 'optOut'])->name('inbox.optout');
+    
+    // Campaign routes
+    Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
+    Route::post('/campaigns/send', [CampaignController::class, 'send'])->name('campaigns.send');
     
     Route::get('/debug-templates', function () {
         $token = config('whatsapp.token');

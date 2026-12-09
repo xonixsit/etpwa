@@ -310,6 +310,19 @@ class InboxController extends Controller
             
             try {
                 $response = \Illuminate\Support\Facades\Http::timeout(30)->get($url);
+                
+                // Log response for debugging
+                \Log::info('Facebook media response', [
+                    'status' => $response->status(),
+                    'headers' => $response->headers(),
+                    'body' => substr($response->body(), 0, 500),
+                    'message_id' => $message->id,
+                    'media_url' => $message->media_url
+                ]);
+                
+                if ($response->status() === 404 || $response->body() === 'Media not available') {
+                    abort(404, 'Media not available');
+                }
             } catch (\Throwable $e) {
                 \Log::error('Media download error: ' . $e->getMessage(), [
                     'message_id' => $message->id,
@@ -333,6 +346,11 @@ class InboxController extends Controller
         }
 
         if ($response->failed()) {
+            \Log::warning('Media download failed', [
+                'status' => $response->status(),
+                'message_id' => $message->id,
+                'media_url' => $message->media_url
+            ]);
             abort(404, 'Media not available');
         }
 

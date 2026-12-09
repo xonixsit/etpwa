@@ -330,8 +330,11 @@ class InboxController extends Controller
                     'media_url' => $message->media_url
                 ]);
                 
-                if ($response->status() === 404 || $response->body() === 'Media not available') {
-                    abort(404, 'Media not available');
+                if ($response->status() === 404) {
+                    abort(404, 'Media expired or not available');
+                }
+                if ($response->body() === 'Media not available' || $response->body() === 'The media has expired') {
+                    abort(404, 'Media expired or not available');
                 }
             } catch (\Throwable $e) {
                 \Log::error('Media download error: ' . $e->getMessage(), [

@@ -292,15 +292,29 @@ class InboxController extends Controller
             abort(404, 'Media not available');
         }
 
+        // Handle Meta/Facebook media URLs - they require access token as query param
         $token = (string) config('whatsapp.token', '');
         if ($token === '') {
             abort(500, 'WhatsApp token not configured');
         }
 
+        $url = $message->media_url;
+        
+        // If it's a Facebook media URL, add the access token as a query parameter
+        if (str_contains($url, 'lookaside.fbsbx.com')) {
+            if (!str_contains($url, '?')) {
+                $url .= '?access_token=' . $token;
+            } else {
+                $url .= '&access_token=' . $token;
+            }
+        } else {
+            // For other URLs, use Bearer token
+            $url = \Illuminate\Support\Facades\Http::withToken($token)->get($url);
+        }
+
         try {
-            $response = \Illuminate\Support\Facades\Http::withToken($token)
-                ->timeout(30)
-                ->get($message->media_url);
+            $response = \Illuminate\Support\Facades\Http::get($url)
+                ->timeout(30);
 
             if ($response->failed()) {
                 abort(404, 'Media not available');

@@ -24,5 +24,11 @@ class Schedule extends ConsoleKernel
         $schedule->command('wa:prune-events', ['--days' => 30])
             ->daily()
             ->timezone('Asia/Karachi');
+
+        // Queue worker - run every minute for up to 5 minutes
+        $schedule->command('queue:work --stop-when-empty --max-time=300')
+            ->everyMinute()
+            ->timezone('Asia/Karachi')
+            ->withoutOverlapping();
     }
 }

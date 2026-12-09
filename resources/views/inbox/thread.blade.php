@@ -152,7 +152,7 @@
                                             <div style="font-size:13px;color:#0f172a;">{{ ucfirst($m->type) }}{{ $m->media_filename ? ': ' . $m->media_filename : '' }}</div>
                                             @if ($m->media_caption)<div style="font-size:12px;color:#475569;">{{ $m->media_caption }}</div>@endif
                                             @if ($m->media_url)
-                                                <a href="{{ route('inbox.media.download', $message->id) }}" style="font-size:12px;color:#0c6b58;text-decoration:underline;margin-top:2px;display:inline-block;">
+                                                <a href="{{ route('inbox.media.download', $m->id) }}" style="font-size:12px;color:#0c6b58;text-decoration:underline;margin-top:2px;display:inline-block;">
                                                     Download file
                                                 </a>
                                             @endif

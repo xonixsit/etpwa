@@ -307,43 +307,51 @@ class InboxController extends Controller
             } else {
                 $url .= '&access_token=' . $token;
             }
+            
+            try {
+                $response = \Illuminate\Support\Facades\Http::timeout(30)->get($url);
+            } catch (\Throwable $e) {
+                \Log::error('Media download error: ' . $e->getMessage(), [
+                    'message_id' => $message->id,
+                    'media_url' => $message->media_url,
+                    'error' => $e->getMessage()
+                ]);
+                abort(500, 'Error downloading media: ' . $e->getMessage());
+            }
         } else {
             // For other URLs, use Bearer token
-            $url = \Illuminate\Support\Facades\Http::withToken($token)->get($url);
+            try {
+                $response = \Illuminate\Support\Facades\Http::withToken($token)->timeout(30)->get($url);
+            } catch (\Throwable $e) {
+                \Log::error('Media download error: ' . $e->getMessage(), [
+                    'message_id' => $message->id,
+                    'media_url' => $message->media_url,
+                    'error' => $e->getMessage()
+                ]);
+                abort(500, 'Error downloading media: ' . $e->getMessage());
+            }
         }
 
-        try {
-            $response = \Illuminate\Support\Facades\Http::get($url)
-                ->timeout(30);
-
-            if ($response->failed()) {
-                abort(404, 'Media not available');
-            }
-
-            $contentType = $response->header('Content-Type');
-            if (!$contentType) {
-                abort(404, 'Media not available');
-            }
-
-            $content = $response->body();
-            if (!$content) {
-                abort(404, 'Media not available');
-            }
-
-            // Determine filename from media_id or use a default
-            $filename = $message->media_filename ?? ($message->media_id ?? 'media') . '.' . $this->getExtensionFromContentType($contentType);
-
-            return response($content, 200)
-                ->header('Content-Type', $contentType)
-                ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
-        } catch (\Throwable $e) {
-            \Log::error('Media download error: ' . $e->getMessage(), [
-                'message_id' => $message->id,
-                'media_url' => $message->media_url,
-                'error' => $e->getMessage()
-            ]);
-            abort(500, 'Error downloading media: ' . $e->getMessage());
+        if ($response->failed()) {
+            abort(404, 'Media not available');
         }
+
+        $contentType = $response->header('Content-Type');
+        if (!$contentType) {
+            abort(404, 'Media not available');
+        }
+
+        $content = $response->body();
+        if (!$content) {
+            abort(404, 'Media not available');
+        }
+
+        // Determine filename from media_id or use a default
+        $filename = $message->media_filename ?? ($message->media_id ?? 'media') . '.' . $this->getExtensionFromContentType($contentType);
+
+        return response($content, 200)
+            ->header('Content-Type', $contentType)
+            ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
     }
 
     private function getExtensionFromContentType(string $contentType): string

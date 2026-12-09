@@ -384,9 +384,9 @@ class InboxController extends Controller
             
             // Check if media was received recently and might be downloadable
             if ($message->direction === 'in' && $message->sent_at && $message->sent_at->gt(now()->subDays(1))) {
-                abort(500, 'Media temporarily unavailable. It will be available once the system processes this message.');
+                abort(500, 'Media temporarily unavailable. WhatsApp may require re-authentication to access this media. Please try again later or contact your administrator.');
             } else {
-                abort(404, 'Media expired or not available. WhatsApp only stores media for ~48 hours.');
+                abort(404, 'Media expired or not available. WhatsApp only stores media for ~48 hours and requires valid authentication to access.');
             }
         }
 

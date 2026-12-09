@@ -6,6 +6,7 @@ use App\Models\WaContact;
 use App\Models\WaMessage;
 use App\Services\SuppressedContactException;
 use App\Services\WhatsAppSender;
+use CURLFile;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

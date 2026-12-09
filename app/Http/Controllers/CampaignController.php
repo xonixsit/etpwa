@@ -46,6 +46,12 @@ class CampaignController extends Controller
         $language = $templates[$data['template']] ?? 'en';
 
         $recipients = array_filter(array_map('trim', explode("\n", $data['recipients'])));
+        
+        // Limit recipients to prevent abuse (250 per day as per your tier)
+        if (count($recipients) > 250) {
+            return back()->withErrors(['recipients' => 'Maximum 250 recipients per campaign (daily limit)']);
+        }
+
         $successCount = 0;
         $failCount = 0;
         $blockedCount = 0;

@@ -288,11 +288,23 @@ class InboxController extends Controller
             abort(404, 'Message not found');
         }
 
+        // Check if media is stored locally
+        if ($message->media_path && file_exists(storage_path('app/' . $message->media_path))) {
+            $path = storage_path('app/' . $message->media_path);
+            $contentType = $message->media_mime_type ?? 'application/octet-stream';
+            $filename = $message->media_filename ?? ($message->media_id ?? 'media');
+            
+            return response()->file($path, [
+                'Content-Type' => $contentType,
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"'
+            ]);
+        }
+
+        // Fallback to fetching from Facebook if local file not found
         if ($message->media_url === null) {
             abort(404, 'Media not available');
         }
 
-        // Handle Meta/Facebook media URLs - they require access token as query param
         $token = (string) config('whatsapp.token', '');
         if ($token === '') {
             abort(500, 'WhatsApp token not configured');
@@ -300,7 +312,6 @@ class InboxController extends Controller
 
         $url = $message->media_url;
         
-        // If it's a Facebook media URL, add the access token as a query parameter
         if (str_contains($url, 'lookaside.fbsbx.com')) {
             if (!str_contains($url, '?')) {
                 $url .= '?access_token=' . $token;
@@ -311,7 +322,6 @@ class InboxController extends Controller
             try {
                 $response = \Illuminate\Support\Facades\Http::timeout(30)->get($url);
                 
-                // Log response for debugging
                 \Log::info('Facebook media response', [
                     'status' => $response->status(),
                     'headers' => $response->headers(),
@@ -332,7 +342,6 @@ class InboxController extends Controller
                 abort(500, 'Error downloading media: ' . $e->getMessage());
             }
         } else {
-            // For other URLs, use Bearer token
             try {
                 $response = \Illuminate\Support\Facades\Http::withToken($token)->timeout(30)->get($url);
             } catch (\Throwable $e) {
@@ -364,7 +373,6 @@ class InboxController extends Controller
             abort(404, 'Media not available');
         }
 
-        // Determine filename from media_id or use a default
         $filename = $message->media_filename ?? ($message->media_id ?? 'media') . '.' . $this->getExtensionFromContentType($contentType);
 
         return response($content, 200)

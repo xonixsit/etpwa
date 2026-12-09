@@ -71,6 +71,11 @@ class ProcessInboundEvent implements ShouldQueue
 
         $row = WaMessage::record($attrs);
 
+        // Download and store media if this is an inbound message with media_url
+        if ($inbound && !empty($item['media_url'])) {
+            $this->downloadAndStoreMedia($row, $item['media_url']);
+        }
+
         if ($inbound) {
             // R31: an unusable timestamp is not evidence of a reply time, and last_inbound_at is
             // what opens the service window, so the contact is left alone. The row above still
@@ -97,5 +102,62 @@ class ProcessInboundEvent implements ShouldQueue
 
         $row->applyStatus($item['status'], $item['status_at'] ?? now(),
             $item['error_code'], $item['error_title']);
+    }
+
+    private function downloadAndStoreMedia(WaMessage $message, string $mediaUrl): void
+    {
+        $token = (string) config('whatsapp.token', '');
+        if ($token === '') {
+            return;
+        }
+
+        try {
+            // Check if media is already downloaded
+            $mediaPath = storage_path('app/media/' . $message->id);
+            if (file_exists($mediaPath)) {
+                return;
+            }
+
+            // Handle Facebook media URLs
+            $url = $mediaUrl;
+            if (str_contains($mediaUrl, 'lookaside.fbsbx.com')) {
+                if (!str_contains($mediaUrl, '?')) {
+                    $url .= '?access_token=' . $token;
+                } else {
+                    $url .= '&access_token=' . $token;
+                }
+            } else {
+                $url = \Illuminate\Support\Facades\Http::withToken($token)->get($mediaUrl);
+            }
+
+            $response = \Illuminate\Support\Facades\Http::timeout(30)->get($url);
+
+            if ($response->failed()) {
+                \Log::warning('Failed to download media', [
+                    'message_id' => $message->id,
+                    'media_url' => $mediaUrl,
+                    'status' => $response->status()
+                ]);
+                return;
+            }
+
+            // Create media directory if it doesn't exist
+            $mediaDir = storage_path('app/media');
+            if (!is_dir($mediaDir)) {
+                mkdir($mediaDir, 0755, true);
+            }
+
+            // Save media file
+            file_put_contents($mediaPath, $response->body());
+
+            // Store local path in message
+            $message->update(['media_path' => 'media/' . $message->id]);
+
+        } catch (\Throwable $e) {
+            \Log::error('Error downloading media', [
+                'message_id' => $message->id,
+                'error' => $e->getMessage()
+            ]);
+        }
     }
 }

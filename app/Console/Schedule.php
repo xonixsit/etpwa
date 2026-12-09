@@ -25,8 +25,9 @@ class Schedule extends ConsoleKernel
             ->daily()
             ->timezone('Asia/Karachi');
 
-        // Queue worker - run every minute for up to 5 minutes
-        $schedule->command('queue:work --stop-when-empty --max-time=300')
+        // Queue worker - run every minute, processing jobs until stopped
+        // Using --max-jobs=1000 to ensure workers eventually restart and release locks
+        $schedule->command('queue:work --stop-when-empty --max-jobs=1000')
             ->everyMinute()
             ->timezone('Asia/Karachi')
             ->withoutOverlapping();

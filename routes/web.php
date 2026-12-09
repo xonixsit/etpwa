@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\MachineController;
+use App\Http\Controllers\VTigerController;
 use App\Http\Controllers\WaWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,4 +52,12 @@ Route::middleware('auth')->group(function () {
             'body' => $res->json(),
         ]);
     })->name('debug.templates');
+});
+
+// VTiger CRM Integration API (no auth required, uses bearer token)
+Route::prefix('api/vtiger/whatsapp')->middleware('wa.bearer')->group(function () {
+    Route::post('/send', [VTigerController::class, 'send']);
+    Route::post('/send-template', [VTigerController::class, 'sendTemplate']);
+    Route::post('/check-suppression', [VTigerController::class, 'checkSuppression']);
+    Route::post('/message-history', [VTigerController::class, 'messageHistory']);
 });

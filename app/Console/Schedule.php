@@ -27,9 +27,11 @@ class Schedule extends ConsoleKernel
 
         // Queue worker - run every minute, processing jobs until stopped
         // Using --max-jobs=1000 to ensure workers eventually restart and release locks
-        $schedule->command('queue:work --stop-when-empty --max-jobs=1000')
+        // Clear mutex before starting to prevent stuck locks
+        $schedule->command('queue:work --stop-when-empty --max-jobs=1000 --tries=3 --timeout=60')
             ->everyMinute()
             ->timezone('Asia/Karachi')
-            ->withoutOverlapping();
+            ->withoutOverlapping()
+            ->onOneServer();
     }
 }

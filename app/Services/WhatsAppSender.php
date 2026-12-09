@@ -85,6 +85,38 @@ class WhatsAppSender
         return $this->post($payload, $phone, $attrs, $allowSuppressed);
     }
 
+    public function sendDocumentWithMediaId(string $phone, string $mediaId, ?string $caption = null,
+        ?string $filename = null, bool $autoReply = false,
+        bool $allowSuppressed = false): WaMessage
+    {
+        $payload = [
+            'messaging_product' => 'whatsapp',
+            'to' => $phone,
+            'type' => 'document',
+            'document' => ['id' => $mediaId]
+        ];
+
+        if ($caption !== null) {
+            $payload['document']['caption'] = $caption;
+        }
+        if ($filename !== null) {
+            $payload['document']['filename'] = $filename;
+        }
+
+        $attrs = [
+            'direction' => WaMessage::OUT,
+            'type' => 'document',
+            'media_id' => $mediaId,
+            'media_filename' => $filename,
+            'auto_reply' => $autoReply
+        ];
+        if ($caption !== null) {
+            $attrs['body'] = $caption;
+        }
+
+        return $this->post($payload, $phone, $attrs, $allowSuppressed);
+    }
+
     private static function str(mixed $v, int $max): string
     {
         $s = match (true) {

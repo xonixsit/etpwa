@@ -393,6 +393,22 @@ class InboxController extends Controller
                 'Content-Disposition' => 'attachment; filename="' . $filename . '"'
             ]);
         }
+        
+        // Handle files stored in storage/app/documents/ (old path)
+        if ($message->media_url && str_contains($message->media_url, 'storage/documents/')) {
+            $relativePath = str_replace('/storage/documents/', '', $message->media_url);
+            $storagePath = storage_path('app/documents/' . $relativePath);
+            
+            if (file_exists($storagePath)) {
+                $contentType = $message->media_mime_type ?? 'application/octet-stream';
+                $filename = $message->media_filename ?? 'document';
+                
+                return response()->file($storagePath, [
+                    'Content-Type' => $contentType,
+                    'Content-Disposition' => 'attachment; filename="' . $filename . '"'
+                ]);
+            }
+        }
 
         // Fallback to fetching from Facebook if local file not found
         if ($message->media_url === null) {

@@ -283,6 +283,11 @@ class InboxController extends Controller
 
     public function downloadMedia(WaMessage $message)
     {
+        // Check if message exists and has media
+        if ($message === null) {
+            abort(404, 'Message not found');
+        }
+
         if ($message->media_url === null) {
             abort(404, 'Media not available');
         }
@@ -298,11 +303,18 @@ class InboxController extends Controller
                 ->get($message->media_url);
 
             if ($response->failed()) {
-                abort(500, 'Failed to download media from WhatsApp');
+                abort(404, 'Media not available');
             }
 
             $contentType = $response->header('Content-Type');
+            if (!$contentType) {
+                abort(404, 'Media not available');
+            }
+
             $content = $response->body();
+            if (!$content) {
+                abort(404, 'Media not available');
+            }
 
             // Determine filename from media_id or use a default
             $filename = $message->media_filename ?? ($message->media_id ?? 'media') . '.' . $this->getExtensionFromContentType($contentType);
@@ -311,6 +323,11 @@ class InboxController extends Controller
                 ->header('Content-Type', $contentType)
                 ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
         } catch (\Throwable $e) {
+            \Log::error('Media download error: ' . $e->getMessage(), [
+                'message_id' => $message->id,
+                'media_url' => $message->media_url,
+                'error' => $e->getMessage()
+            ]);
             abort(500, 'Error downloading media: ' . $e->getMessage());
         }
     }

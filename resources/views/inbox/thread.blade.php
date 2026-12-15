@@ -82,7 +82,7 @@
         </section>
 
         <!-- Right: Conversation -->
-        <section style="display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#fff;">
+        <section style="display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#fff;position:relative;">
 
             <!-- Contact header -->
             <div class="bg-surface border-b border-border px-lg py-md flex items-center justify-between gap-md shrink-0">
@@ -110,14 +110,14 @@
             </div>
 
             @if (session('result'))
-                <div class="px-lg py-sm bg-green-50 border-b border-green-200 font-body text-body-sm text-green-800 shrink-0" id="top-result-message">
-                    <span class="material-symbols-outlined text-[16px] align-middle">check_circle</span>
+                <div id="top-result-message" style="position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;padding:8px 16px;background:#dcfce7;border:1px solid #22c55e;border-radius:999px;font-size:13px;color:#166534;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.12);">
+                    <span class="material-symbols-outlined" style="font-size:16px;">check_circle</span>
                     {{ session('result') }}
                 </div>
             @endif
 
             <!-- Messages -->
-            <div id="message-list" style="flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:12px;">
+            <div id="message-list" style="flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:12px;position:relative;">
                 @if ($messages->count() === 0)
                     <div style="flex:1;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:14px;">
                         No messages yet for this contact.
@@ -186,178 +186,180 @@
             </div>
 
             <!-- Compose -->
-            <div class="bg-surface border-t border-border shrink-0" style="padding:16px;">
+            <div class="bg-surface border-t border-border shrink-0" style="padding:12px 16px;">
 
                 @if ($contact->isOptedOut())
-                    <div style="padding:12px 16px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:14px;color:#dc2626;">
+                    <div style="padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:13px;color:#dc2626;">
                         This contact has opted out. No messages can be sent.
                     </div>
 
                 @else
 
-                    @if ($contact->windowOpen())
-                        <div style="padding:8px 12px;background:#ecfdf5;border:1px solid #10b981;border-radius:6px;font-size:13px;color:#065f46;margin-bottom:12px;">
-                            <span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">check_circle</span>
-                            24-hour reply window is open. You can send free-form messages or documents.
-                        </div>
-                        {{-- Free-form reply --}}
-                        <form method="POST" action="/inbox/{{ $contact->id }}/reply" style="margin-bottom:12px;">
+                    {{-- Compact compose row --}}
+                    <div style="display:flex;gap:8px;align-items:flex-end;">
+
+                        @if ($contact->windowOpen())
+                        {{-- Free-form text --}}
+                        <form method="POST" action="/inbox/{{ $contact->id }}/reply" style="flex:1;display:flex;gap:8px;align-items:flex-end;" id="reply-form">
                             @csrf
-                            <div style="display:flex;gap:8px;align-items:flex-end;">
-                                <textarea name="body" rows="2" placeholder="Type a reply… (24-hour window is open)"
-                                    style="flex:1;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;font-size:14px;font-family:inherit;resize:none;min-height:56px;outline:none;background:#f8fafc;">{{ old('body') }}</textarea>
-                                <button type="submit"
-                                    style="display:inline-flex;align-items:center;gap:6px;padding:10px 20px;background:#0c6b58;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;height:56px;">
-                                    <span class="material-symbols-outlined" style="font-size:18px;">send</span>
-                                    Send
-                                </button>
-                            </div>
-                            @error('body')<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $message }}</div>@enderror
-                            @foreach ($errors->get('window') as $e)<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $e }}</div>@endforeach
-                        </form>
-                    @else
-                        <div style="padding:8px 12px;background:#fefce8;border:1px solid #fde68a;border-radius:6px;font-size:13px;color:#92400e;margin-bottom:12px;">
-                            <span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">schedule</span>
-                            24-hour window closed — use an approved template below.
-                        </div>
-                    @endif
-
-                    {{-- Send Document Helper Text --}}                    
-                    <div style="padding:8px 12px;background:#f0f9ff;border:1px solid #0ea5e9;border-radius:6px;font-size:13px;color:#075985;margin-bottom:12px;">
-                        <span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">info</span>
-                        <strong>Send Document:</strong> PDF, DOC, DOCX, images, and videos up to 10MB. Documents are uploaded directly to WhatsApp.
-                    </div>
-                    
-                    {{-- Send Document Form --}}                    
-                    <form method="POST" action="/inbox/{{ $contact->id }}/send-document" enctype="multipart/form-data" id="send-document-form" style="margin-bottom:12px;">
-                        @csrf
-                        <div style="display:flex;flex-direction:column;gap:8px;">
-                            <div style="position:relative;">
-                                <input type="file" name="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpg,.jpeg,.gif,.mp4,.3gp,.mpeg,.mp3,.ogg,.wav,.aac" id="document-file-input" 
-                                    style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;outline:none;width:100%;box-sizing:border-box;">
-                                <span id="file-size-display" style="display:block;font-size:11px;color:#64748b;margin-top:4px;">Allowed formats: PDF, DOC, DOCX, PNG, JPG, GIF, MP4, MP3, WAV, AAC • Max size: 10MB</span>
-                                <span id="file-validation-message" style="display:block;font-size:12px;color:#dc2626;margin-top:2px;"></span>
-                            </div>
-                            <input type="text" name="caption" placeholder="Caption (optional)" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;outline:none;width:100%;box-sizing:border-box;">
-                            <button type="submit" id="send-document-btn"
-                                style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#0c6b58;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;">
-                                <span class="material-symbols-outlined" style="font-size:16px;" id="send-document-icon">attach_file</span>
-                                <span id="send-document-text">Send Document</span>
-                                <span id="send-document-loading" style="display:none;">
-                                    <span class="material-symbols-outlined" style="font-size:16px;animation:spin 1s linear infinite;">hourglass_empty</span>
-                                </span>
+                            <textarea name="body" rows="1" id="reply-body" placeholder="Type a reply…"
+                                style="flex:1;border:1px solid #e2e8f0;border-radius:8px;padding:9px 12px;font-size:14px;font-family:inherit;resize:none;min-height:40px;max-height:120px;outline:none;background:#f8fafc;overflow-y:hidden;">{{ old('body') }}</textarea>
+                            <button type="submit" title="Send message"
+                                style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;background:#0c6b58;color:#fff;border:none;border-radius:8px;cursor:pointer;shrink:0;">
+                                <span class="material-symbols-outlined" style="font-size:18px;">send</span>
                             </button>
+                        </form>
+                        @else
+                        {{-- Window closed placeholder --}}
+                        <div style="flex:1;border:1px solid #e2e8f0;border-radius:8px;padding:9px 12px;font-size:13px;color:#94a3b8;background:#f8fafc;min-height:40px;display:flex;align-items:center;">
+                            Window closed — send a template →
                         </div>
-                        <style>
-                            @keyframes spin { 100% { transform: rotate(360deg); } }
-                        </style>
-                        @error('file')
-                            <script>
-                                document.getElementById('file-validation-message').textContent = '{{ $message }}';
-                                document.getElementById('file-validation-message').style.display = 'block';
-                                document.getElementById('send-document-btn').style.backgroundColor = '#dc2626';
-                                document.getElementById('send-document-btn').style.borderColor = '#dc2626';
-                            </script>
-                        @enderror
-                    </form>
+                        @endif
 
-                    @if (session('result'))
-                        <div id="send-document-result-message" style="padding:12px 16px;background:#dcfce7;border:1px solid #22c55e;border-radius:8px;font-size:14px;color:#166534;margin:12px 0 16px 0;">
-                            <span class="material-symbols-outlined" style="font-size:16px;vertical-align:middle;margin-right:6px;">check_circle</span>
-                            {{ session('result') }}
-                        </div>
-                    @endif
+                        {{-- Attach button --}}
+                        @if ($contact->windowOpen())
+                        <button type="button" id="attach-btn" title="Send document"
+                            style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;shrink:0;">
+                            <span class="material-symbols-outlined" style="font-size:18px;">attach_file</span>
+                        </button>
+                        @endif
 
-                    {{-- Template --}}
-                    <form method="POST" action="/inbox/{{ $contact->id }}/template">
-                        @csrf
-                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                            <select name="template" id="template-select" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;background:#fff;outline:none;flex:1;min-width:160px;">
+                        {{-- Template send --}}
+                        <form method="POST" action="/inbox/{{ $contact->id }}/template" style="display:flex;gap:6px;align-items:center;">
+                            @csrf
+                            <select name="template" style="border:1px solid #e2e8f0;border-radius:8px;padding:0 10px;font-size:13px;font-family:inherit;background:#fff;outline:none;height:40px;max-width:150px;">
                                 @foreach ($choices as $choice)<option value="{{ $choice }}">{{ $choice }}</option>@endforeach
                             </select>
-                            <input name="variables" value="{{ $contact->profile_name }}" placeholder="Variables, comma separated" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;flex:2;min-width:140px;outline:none;">
-                            <button type="submit"
-                                style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#fff;color:#0c6b58;border:1px solid #0c6b58;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;">
-                                <span class="material-symbols-outlined" style="font-size:16px;">description</span>
-                                Send Template
+                            <input name="variables" value="{{ $contact->profile_name }}" placeholder="Vars…" style="border:1px solid #e2e8f0;border-radius:8px;padding:0 10px;font-size:13px;font-family:inherit;height:40px;width:90px;outline:none;">
+                            <button type="submit" title="Send template"
+                                style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;background:#fff;color:#0c6b58;border:1px solid #0c6b58;border-radius:8px;cursor:pointer;shrink:0;">
+                                <span class="material-symbols-outlined" style="font-size:18px;">description</span>
                             </button>
-                        </div>
-                        @foreach ($errors->get('template') as $e)<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $e }}</div>@endforeach
-                    </form>
+                        </form>
+                    </div>
+
+                    @error('body')<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $message }}</div>@enderror
+                    @foreach ($errors->get('window') as $e)<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $e }}</div>@endforeach
+                    @foreach ($errors->get('template') as $e)<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $e }}</div>@endforeach
 
                 @endif
 
                 {{-- Opt out --}}
                 @if (!$contact->isOptedOut())
-                    <form method="POST" action="/inbox/{{ $contact->id }}/opt-out" style="margin-top:12px;">
+                    <form method="POST" action="/inbox/{{ $contact->id }}/opt-out" style="margin-top:8px;">
                         @csrf
-                        <button type="submit" style="background:none;border:none;font-size:12px;color:#94a3b8;cursor:pointer;padding:0;">
-                            Mark opted out — stops all automatic messages to this number
+                        <button type="submit" style="background:none;border:none;font-size:11px;color:#cbd5e1;cursor:pointer;padding:0;">
+                            Mark opted out
                         </button>
                     </form>
                 @endif
 
+            </div>
+
+            {{-- Slide-in document panel --}}
+            <div id="doc-panel" style="position:absolute;right:0;bottom:0;top:0;width:320px;background:#fff;border-left:1px solid #e2e8f0;display:flex;flex-direction:column;transform:translateX(100%);transition:transform 0.2s ease;z-index:40;box-shadow:-4px 0 16px rgba(0,0,0,0.08);">
+                <div style="padding:14px 16px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
+                    <span style="font-size:14px;font-weight:600;color:#0f172a;">Send Document</span>
+                    <button type="button" id="close-doc-panel" style="background:none;border:none;cursor:pointer;color:#64748b;display:flex;align-items:center;">
+                        <span class="material-symbols-outlined" style="font-size:20px;">close</span>
+                    </button>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:16px;">
+                    <form method="POST" action="/inbox/{{ $contact->id }}/send-document" enctype="multipart/form-data" id="send-document-form">
+                        @csrf
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                            <div>
+                                <label style="font-size:12px;font-weight:600;color:#475569;display:block;margin-bottom:6px;">File</label>
+                                <input type="file" name="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.gif,.mp4,.3gp,.mp3,.ogg,.wav,.aac" id="document-file-input"
+                                    style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;outline:none;width:100%;box-sizing:border-box;">
+                                <span style="display:block;font-size:11px;color:#94a3b8;margin-top:4px;">PDF, DOC, DOCX, images, video, audio • Max 10MB</span>
+                                <span id="file-validation-message" style="display:none;font-size:12px;color:#dc2626;margin-top:4px;"></span>
+                            </div>
+                            <div>
+                                <label style="font-size:12px;font-weight:600;color:#475569;display:block;margin-bottom:6px;">Caption (optional)</label>
+                                <input type="text" name="caption" placeholder="Add a caption…" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;outline:none;width:100%;box-sizing:border-box;">
+                            </div>
+                            <button type="submit" id="send-document-btn"
+                                style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;background:#0c6b58;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;width:100%;">
+                                <span class="material-symbols-outlined" style="font-size:16px;" id="send-document-icon">upload</span>
+                                <span id="send-document-text">Upload & Send</span>
+                                <span id="send-document-loading" style="display:none;font-size:13px;">Uploading…</span>
+                            </button>
+                            @error('file')<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $message }}</div>@enderror
+                        </div>
+                    </form>
+                </div>
             </div>
         </section>
     </main>
 </div>
 
 <script>
+    // Scroll to bottom
     const list = document.getElementById('message-list');
     if (list) list.scrollTop = list.scrollHeight;
-    
-    // File upload visual feedback
-    const fileInput = document.getElementById('document-file-input');
-    const fileSizeDisplay = document.getElementById('file-size-display');
-    const fileValidationMessage = document.getElementById('file-validation-message');
-    const sendBtn = document.getElementById('send-document-btn');
-    const sendBtnText = document.getElementById('send-document-text');
-    const sendBtnIcon = document.getElementById('send-document-icon');
-    const sendLoading = document.getElementById('send-document-loading');
-    
+
+    // Auto-dismiss toast after 3s
+    const toast = document.getElementById('top-result-message');
+    if (toast) setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.4s'; setTimeout(() => toast.remove(), 400); }, 3000);
+
+    // Auto-grow textarea
+    const replyBody = document.getElementById('reply-body');
+    if (replyBody) {
+        replyBody.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+    }
+
+    // Document panel open/close
+    const panel = document.getElementById('doc-panel');
+    const attachBtn = document.getElementById('attach-btn');
+    const closeBtn = document.getElementById('close-doc-panel');
+    if (attachBtn) attachBtn.addEventListener('click', () => panel.style.transform = 'translateX(0)');
+    if (closeBtn)  closeBtn.addEventListener('click',  () => panel.style.transform = 'translateX(100%)');
+
     // File size validation
-    fileInput.addEventListener('change', function(e) {
-        const file = e.target.files[0];
-        if (file) {
-            const maxSize = 10 * 1024 * 1024; // 10MB
-            if (file.size > maxSize) {
-                fileValidationMessage.textContent = 'File size exceeds 10MB limit. Please choose a smaller file.';
-                fileValidationMessage.style.display = 'block';
-                fileInput.value = ''; // Clear the file
+    const fileInput = document.getElementById('document-file-input');
+    const fileMsg   = document.getElementById('file-validation-message');
+    const sendBtn   = document.getElementById('send-document-btn');
+    const sendText  = document.getElementById('send-document-text');
+    const sendIcon  = document.getElementById('send-document-icon');
+    const sendLoad  = document.getElementById('send-document-loading');
+
+    if (fileInput) {
+        fileInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (!file) return;
+            if (file.size > 10 * 1024 * 1024) {
+                fileMsg.textContent = 'File exceeds 10MB limit.';
+                fileMsg.style.display = 'block';
+                this.value = '';
                 sendBtn.disabled = true;
                 sendBtn.style.opacity = '0.5';
             } else {
-                fileValidationMessage.textContent = '';
-                fileValidationMessage.style.display = 'none';
+                fileMsg.style.display = 'none';
                 sendBtn.disabled = false;
                 sendBtn.style.opacity = '1';
             }
-        }
-    });
-    
-    // Form submission visual feedback
-    document.getElementById('send-document-form').addEventListener('submit', function(e) {
-        if (sendBtn.disabled) {
-            e.preventDefault();
-            return;
-        }
-        
-        // Show loading state
-        sendBtnText.style.display = 'none';
-        sendBtnIcon.style.display = 'none';
-        sendLoading.style.display = 'inline-flex';
-        sendBtn.disabled = true;
-        
-        // Hide validation messages
-        fileValidationMessage.style.display = 'none';
-    });
-    
-    // Clear validation messages when user interacts
-    const captionInput = document.querySelector('input[name="caption"]');
-    if (captionInput) {
-        captionInput.addEventListener('input', function() {
-            fileValidationMessage.style.display = 'none';
         });
     }
+
+    // Show loading state on submit
+    const docForm = document.getElementById('send-document-form');
+    if (docForm) {
+        docForm.addEventListener('submit', function() {
+            if (sendBtn.disabled) { event.preventDefault(); return; }
+            sendText.style.display = 'none';
+            sendIcon.style.display = 'none';
+            sendLoad.style.display = 'inline';
+            sendBtn.disabled = true;
+        });
+    }
+
+    // If panel had a file error, re-open it
+    @if ($errors->has('file'))
+        if (panel) panel.style.transform = 'translateX(0)';
+    @endif
 </script>
 @endsection

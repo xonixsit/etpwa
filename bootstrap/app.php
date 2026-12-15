@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'wa/webhook',
             'inbound/record-send',
+            'api/vtiger/whatsapp/*',
         ]);
         $middleware->redirectGuestsTo(fn () => '/login');
         $middleware->redirectUsersTo('/inbox');

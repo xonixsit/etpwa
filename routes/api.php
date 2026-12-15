@@ -17,11 +17,13 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('wa.bearer')->group(function () {
 
     // VTiger CRM integration endpoints
-    Route::prefix('vtiger')->group(function () {
-        Route::post('/whatsapp/send', [VTigerController::class, 'send']);
-        Route::post('/whatsapp/send-template', [VTigerController::class, 'sendTemplate']);
-        Route::post('/whatsapp/check-suppression', [VTigerController::class, 'checkSuppression']);
-        Route::get('/whatsapp/message-history', [VTigerController::class, 'messageHistory']);
+    Route::prefix('vtiger/whatsapp')->group(function () {
+        Route::post('/send', [VTigerController::class, 'send']);
+        Route::post('/send-template', [VTigerController::class, 'sendTemplate']);
+        Route::post('/send-document', [VTigerController::class, 'sendDocument']);
+        Route::post('/send-welcome-template', [VTigerController::class, 'sendWelcomeTemplate']);
+        Route::post('/check-suppression', [VTigerController::class, 'checkSuppression']);
+        Route::get('/message-history', [VTigerController::class, 'messageHistory']);
     });
 
     // Machine-to-machine endpoints (existing)

@@ -63,6 +63,8 @@ Route::middleware('auth')->group(function () {
 Route::prefix('api/vtiger/whatsapp')->middleware('wa.bearer')->group(function () {
     Route::post('/send', [VTigerController::class, 'send']);
     Route::post('/send-template', [VTigerController::class, 'sendTemplate']);
+    Route::post('/send-document', [VTigerController::class, 'sendDocument']);
+    Route::post('/send-welcome-template', [VTigerController::class, 'sendWelcomeTemplate']);
     Route::post('/check-suppression', [VTigerController::class, 'checkSuppression']);
     Route::post('/message-history', [VTigerController::class, 'messageHistory']);
 });

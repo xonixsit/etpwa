@@ -243,10 +243,19 @@ class InboxController extends Controller
 
     public function sendDocument(Request $request, WaContact $contact, WhatsAppSender $sender)
     {
-        $data = $request->validate([
-            'file' => ['required', 'file', 'max:10240'], // 10MB max
+        $request->merge(['file' => $request->file('file')]);
+        
+        $validator = $request->validateWithBag('file', [
+            'file' => [
+                'required', 
+                'file',
+                'max:10240', // 10MB max for Meta
+                'mimes:pdf,doc,docx,png,jpg,jpeg,gif,mp4,3gp,mpeg,mp3,ogg,wav,aac' // Meta allowed formats
+            ],
             'caption' => ['nullable', 'string', 'max:1024'],
         ]);
+        
+        $data = $validator;
 
         try {
             $file = $data['file'];

@@ -110,7 +110,7 @@
             </div>
 
             @if (session('result'))
-                <div class="px-lg py-sm bg-green-50 border-b border-green-200 font-body text-body-sm text-green-800 shrink-0">
+                <div class="px-lg py-sm bg-green-50 border-b border-green-200 font-body text-body-sm text-green-800 shrink-0" id="top-result-message">
                     <span class="material-symbols-outlined text-[16px] align-middle">check_circle</span>
                     {{ session('result') }}
                 </div>
@@ -196,6 +196,10 @@
                 @else
 
                     @if ($contact->windowOpen())
+                        <div style="padding:8px 12px;background:#ecfdf5;border:1px solid #10b981;border-radius:6px;font-size:13px;color:#065f46;margin-bottom:12px;">
+                            <span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">check_circle</span>
+                            24-hour reply window is open. You can send free-form messages or documents.
+                        </div>
                         {{-- Free-form reply --}}
                         <form method="POST" action="/inbox/{{ $contact->id }}/reply" style="margin-bottom:12px;">
                             @csrf
@@ -218,21 +222,51 @@
                         </div>
                     @endif
 
+                    {{-- Send Document Helper Text --}}                    
+                    <div style="padding:8px 12px;background:#f0f9ff;border:1px solid #0ea5e9;border-radius:6px;font-size:13px;color:#075985;margin-bottom:12px;">
+                        <span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">info</span>
+                        <strong>Send Document:</strong> PDF, DOC, DOCX, images, and videos up to 10MB. Documents are uploaded directly to WhatsApp.
+                    </div>
+                    
                     {{-- Send Document Form --}}                    
-                    <form method="POST" action="/inbox/{{ $contact->id }}/send-document" enctype="multipart/form-data" style="margin-bottom:12px;">
+                    <form method="POST" action="/inbox/{{ $contact->id }}/send-document" enctype="multipart/form-data" id="send-document-form" style="margin-bottom:12px;">
                         @csrf
-                        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
-                            <input type="file" name="file" accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*,video/*,audio/*" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;outline:none;flex:1;min-width:140px;">
-                            <input type="text" name="caption" placeholder="Caption (optional)" style="flex:2;min-width:140px;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;outline:none;">
-                            <button type="submit"
-                                style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#fff;color:#0c6b58;border:1px solid #0c6b58;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;">
-                                <span class="material-symbols-outlined" style="font-size:16px;">attach_file</span>
-                                Send Document
+                        <div style="display:flex;flex-direction:column;gap:8px;">
+                            <div style="position:relative;">
+                                <input type="file" name="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpg,.jpeg,.gif,.mp4,.3gp,.mpeg,.mp3,.ogg,.wav,.aac" id="document-file-input" 
+                                    style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;outline:none;width:100%;box-sizing:border-box;">
+                                <span id="file-size-display" style="display:block;font-size:11px;color:#64748b;margin-top:4px;">Allowed formats: PDF, DOC, DOCX, PNG, JPG, GIF, MP4, MP3, WAV, AAC • Max size: 10MB</span>
+                                <span id="file-validation-message" style="display:block;font-size:12px;color:#dc2626;margin-top:2px;"></span>
+                            </div>
+                            <input type="text" name="caption" placeholder="Caption (optional)" style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;outline:none;width:100%;box-sizing:border-box;">
+                            <button type="submit" id="send-document-btn"
+                                style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#0c6b58;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;">
+                                <span class="material-symbols-outlined" style="font-size:16px;" id="send-document-icon">attach_file</span>
+                                <span id="send-document-text">Send Document</span>
+                                <span id="send-document-loading" style="display:none;">
+                                    <span class="material-symbols-outlined" style="font-size:16px;animation:spin 1s linear infinite;">hourglass_empty</span>
+                                </span>
                             </button>
                         </div>
-                        @error('file')<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $message }}</div>@enderror
-                        @foreach ($errors->get('file') as $e)<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $e }}</div>@endforeach
+                        <style>
+                            @keyframes spin { 100% { transform: rotate(360deg); } }
+                        </style>
+                        @error('file')
+                            <script>
+                                document.getElementById('file-validation-message').textContent = '{{ $message }}';
+                                document.getElementById('file-validation-message').style.display = 'block';
+                                document.getElementById('send-document-btn').style.backgroundColor = '#dc2626';
+                                document.getElementById('send-document-btn').style.borderColor = '#dc2626';
+                            </script>
+                        @enderror
                     </form>
+
+                    @if (session('result'))
+                        <div id="send-document-result-message" style="padding:12px 16px;background:#dcfce7;border:1px solid #22c55e;border-radius:8px;font-size:14px;color:#166534;margin:12px 0 16px 0;">
+                            <span class="material-symbols-outlined" style="font-size:16px;vertical-align:middle;margin-right:6px;">check_circle</span>
+                            {{ session('result') }}
+                        </div>
+                    @endif
 
                     {{-- Template --}}
                     <form method="POST" action="/inbox/{{ $contact->id }}/template">
@@ -271,5 +305,59 @@
 <script>
     const list = document.getElementById('message-list');
     if (list) list.scrollTop = list.scrollHeight;
+    
+    // File upload visual feedback
+    const fileInput = document.getElementById('document-file-input');
+    const fileSizeDisplay = document.getElementById('file-size-display');
+    const fileValidationMessage = document.getElementById('file-validation-message');
+    const sendBtn = document.getElementById('send-document-btn');
+    const sendBtnText = document.getElementById('send-document-text');
+    const sendBtnIcon = document.getElementById('send-document-icon');
+    const sendLoading = document.getElementById('send-document-loading');
+    
+    // File size validation
+    fileInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const maxSize = 10 * 1024 * 1024; // 10MB
+            if (file.size > maxSize) {
+                fileValidationMessage.textContent = 'File size exceeds 10MB limit. Please choose a smaller file.';
+                fileValidationMessage.style.display = 'block';
+                fileInput.value = ''; // Clear the file
+                sendBtn.disabled = true;
+                sendBtn.style.opacity = '0.5';
+            } else {
+                fileValidationMessage.textContent = '';
+                fileValidationMessage.style.display = 'none';
+                sendBtn.disabled = false;
+                sendBtn.style.opacity = '1';
+            }
+        }
+    });
+    
+    // Form submission visual feedback
+    document.getElementById('send-document-form').addEventListener('submit', function(e) {
+        if (sendBtn.disabled) {
+            e.preventDefault();
+            return;
+        }
+        
+        // Show loading state
+        sendBtnText.style.display = 'none';
+        sendBtnIcon.style.display = 'none';
+        sendLoading.style.display = 'inline-flex';
+        sendBtn.disabled = true;
+        
+        // Hide validation messages
+        fileValidationMessage.style.display = 'none';
+    });
+    
+    // Clear validation messages when user interacts
+    const captionInput = document.querySelector('input[name="caption"]');
+    if (captionInput) {
+        captionInput.addEventListener('input', function() {
+            fileValidationMessage.style.display = 'none';
+        });
+    }
 </script>
 @endsection

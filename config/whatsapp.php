@@ -13,6 +13,7 @@ return [
         explode(',', (string) env('WA_TEMPLATE_CHOICES', ''))))),
     'header_images' => [
         'etp_opener_brand' => env('WA_HEADER_IMAGE_ETP_OPENER_BRAND', ''),
+        'etp_welcome_c' => '',
     ],
     'welcome_template' => env('WA_WELCOME_TEMPLATE', 'etp_welcome_a'),
     'welcome_language' => env('WA_WELCOME_LANGUAGE', 'en_US'),

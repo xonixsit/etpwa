@@ -109,15 +109,14 @@
                 </div>
             </div>
 
-            @if (session('result'))
-                <div id="top-result-message" style="position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;padding:8px 16px;background:#dcfce7;border:1px solid #22c55e;border-radius:999px;font-size:13px;color:#166534;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.12);">
-                    <span class="material-symbols-outlined" style="font-size:16px;">check_circle</span>
-                    {{ session('result') }}
-                </div>
-            @endif
-
             <!-- Messages -->
-            <div id="message-list" style="flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:12px;position:relative;">
+            <div id="message-list" style="flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:12px;">
+                @if (session('result'))
+                    <div id="top-result-message" style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:8px;padding:8px 18px;background:#dcfce7;border:1px solid #22c55e;border-radius:999px;font-size:13px;color:#166534;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.12);">
+                        <span class="material-symbols-outlined" style="font-size:15px;">check_circle</span>
+                        {{ session('result') }}
+                    </div>
+                @endif
                 @if ($messages->count() === 0)
                     <div style="flex:1;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:14px;">
                         No messages yet for this contact.

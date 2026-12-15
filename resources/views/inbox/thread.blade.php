@@ -224,16 +224,19 @@
                         @endif
 
                         {{-- Template send --}}
-                        <form method="POST" action="/inbox/{{ $contact->id }}/template" style="display:flex;gap:6px;align-items:center;">
+                        <form method="POST" action="/inbox/{{ $contact->id }}/template" id="template-form" style="display:flex;flex-direction:column;gap:4px;flex:1;">
                             @csrf
-                            <select name="template" style="border:1px solid #e2e8f0;border-radius:8px;padding:0 10px;font-size:13px;font-family:inherit;background:#fff;outline:none;height:40px;max-width:150px;">
-                                @foreach ($choices as $choice)<option value="{{ $choice }}">{{ $choice }}</option>@endforeach
-                            </select>
-                            <input name="variables" value="{{ $contact->profile_name }}" placeholder="Vars…" style="border:1px solid #e2e8f0;border-radius:8px;padding:0 10px;font-size:13px;font-family:inherit;height:40px;width:90px;outline:none;">
-                            <button type="submit" title="Send template"
-                                style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;background:#fff;color:#0c6b58;border:1px solid #0c6b58;border-radius:8px;cursor:pointer;shrink:0;">
-                                <span class="material-symbols-outlined" style="font-size:18px;">description</span>
-                            </button>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <select name="template" id="template-select" style="border:1px solid #e2e8f0;border-radius:8px;padding:0 10px;font-size:13px;font-family:inherit;background:#fff;outline:none;height:40px;flex:1;min-width:0;">
+                                    @foreach ($choices as $choice)<option value="{{ $choice }}">{{ $choice }}</option>@endforeach
+                                </select>
+                                <input name="variables" id="template-vars" value="{{ $contact->profile_name }}" placeholder="Variables…" style="border:1px solid #e2e8f0;border-radius:8px;padding:0 10px;font-size:13px;font-family:inherit;height:40px;width:120px;outline:none;">
+                                <button type="submit" title="Send template"
+                                    style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;background:#fff;color:#0c6b58;border:1px solid #0c6b58;border-radius:8px;cursor:pointer;flex-shrink:0;">
+                                    <span class="material-symbols-outlined" style="font-size:18px;">description</span>
+                                </button>
+                            </div>
+                            <div id="template-hint" style="font-size:11px;color:#94a3b8;padding-left:2px;min-height:14px;"></div>
                         </form>
                     </div>
 
@@ -356,9 +359,29 @@
         });
     }
 
-    // If panel had a file error, re-open it
-    @if ($errors->has('file'))
-        if (panel) panel.style.transform = 'translateX(0)';
-    @endif
+    // Template variable hint
+    const templateParams = @json(cache()->get('wa_template_params', []));
+    const templateSelect = document.getElementById('template-select');
+    const templateHint   = document.getElementById('template-hint');
+    const templateVars   = document.getElementById('template-vars');
+
+    function updateTemplateHint() {
+        if (!templateSelect || !templateHint) return;
+        const name  = templateSelect.value;
+        const count = templateParams[name] ?? 0;
+        if (count === 0) {
+            templateHint.textContent = 'No variables needed for this template';
+            templateHint.style.color = '#94a3b8';
+            if (templateVars) templateVars.placeholder = 'No vars needed';
+        } else {
+            templateHint.textContent = `Needs ${count} variable${count > 1 ? 's' : ''} — enter comma-separated values`;
+            templateHint.style.color = count > 1 ? '#b45309' : '#94a3b8';
+            if (templateVars) templateVars.placeholder = Array.from({length: count}, (_, i) => `var${i+1}`).join(', ');
+        }
+    }
+    if (templateSelect) {
+        templateSelect.addEventListener('change', updateTemplateHint);
+        updateTemplateHint(); // run on load
+    }
 </script>
 @endsection

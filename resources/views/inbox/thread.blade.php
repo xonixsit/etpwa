@@ -209,9 +209,16 @@
                             </button>
                         </form>
                         @else
-                        {{-- Window closed placeholder --}}
-                        <div style="flex:1;border:1px solid #e2e8f0;border-radius:8px;padding:9px 12px;font-size:13px;color:#94a3b8;background:#f8fafc;min-height:40px;display:flex;align-items:center;">
-                            Window closed — send a template →
+                        {{-- Window closed - show status and allow templates only --}}
+                        <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+                            <div style="padding:10px 14px;background:#fefce8;border:1px solid #fde68a;border-radius:8px;font-size:13px;color:#92400e;">
+                                <span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">schedule</span>
+                                <span style="margin-left:6px;">24-hour reply window closed</span>
+                            </div>
+                            <div style="padding:8px 12px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;color:#475569;">
+                                <span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">mail</span>
+                                <span style="margin-left:6px;">Only approved templates can be sent</span>
+                            </div>
                         </div>
                         @endif
 
@@ -223,11 +230,13 @@
                         </button>
                         @endif
 
-                        {{-- Template send button (opens modal) --}}
+                        {{-- Template send button (opens modal) - always visible for non-opted-out contacts --}}
+                        @if (!$contact->isOptedOut())
                         <button type="button" id="send-template-btn" title="Send template"
                             style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;flex-shrink:0;">
                             <span class="material-symbols-outlined" style="font-size:18px;">description</span>
                         </button>
+                        @endif
 
                         {{-- Template modal --}}
                         <div id="template-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.3);z-index:9998;align-items:center;justify-content:center;">

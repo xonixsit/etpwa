@@ -239,7 +239,9 @@
                                         <div style="margin-bottom:16px;">
                                             <label style="font-size:13px;font-weight:600;color:#475569;display:block;margin-bottom:6px;">Template *</label>
                                             <select name="template" id="modal-template-select" style="border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:14px;font-family:inherit;outline:none;width:100%;background:#fff;">
-                                                @foreach ($choices as $choice)<option value="{{ $choice }}">{{ $choice }}</option>@endforeach
+                                                @foreach ($choices as $choice)
+                                                    <option value="{{ $choice }}"{{ $choice === 'etp_opener_brand' ? ' selected' : '' }}>{{ $choice }}</option>
+                                                @endforeach
                                             </select>
                                         </div>
                                         <div id="modal-variables-container" style="display:none;margin-bottom:16px;">

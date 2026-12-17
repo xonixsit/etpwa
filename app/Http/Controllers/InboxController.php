@@ -139,7 +139,14 @@ class InboxController extends Controller
         $wabaId = (string) config('whatsapp.waba_id', '');
 
         if ($token === '' || $wabaId === '') {
-            return config('whatsapp.template_choices', []);
+            // Still populate params from config for templates that have no variables
+            $configTemplates = config('whatsapp.template_choices', []);
+            $paramsInfo = [];
+            foreach ($configTemplates as $name) {
+                $paramsInfo[$name] = ['count' => 0, 'labels' => []];
+            }
+            cache()->put('wa_template_params', $paramsInfo, 600);
+            return $configTemplates;
         }
 
         // Cache for 10 minutes so every thread page load doesn't hit Meta
@@ -187,8 +194,15 @@ class InboxController extends Controller
                 cache()->put('wa_template_params', $paramsInfo, 600);
 
                 return $templates;
-            } catch (\Throwable) {
-                return config('whatsapp.template_choices', []);
+            } catch (\Throwable $e) {
+                // On error, use config fallback and populate empty params
+                $configTemplates = config('whatsapp.template_choices', []);
+                $paramsInfo = [];
+                foreach ($configTemplates as $name) {
+                    $paramsInfo[$name] = ['count' => 0, 'labels' => []];
+                }
+                cache()->put('wa_template_params', $paramsInfo, 600);
+                return $configTemplates;
             }
         });
     }

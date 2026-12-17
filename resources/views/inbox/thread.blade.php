@@ -244,7 +244,8 @@
                                                 @endphp
                                                 @foreach ($choices as $choice)
                                                     @php
-                                                        $count = $params[$choice] ?? 0;
+                                                        $paramInfo = $params[$choice] ?? [];
+                                                        $count = is_array($paramInfo) ? ($paramInfo['count'] ?? 0) : 0;
                                                         $label = $count > 0 ? "$choice ($count)" : $choice;
                                                     @endphp
                                                     <option value="{{ $choice }}"{{ $choice === 'etp_opener_brand' ? ' selected' : '' }}>{{ $label }}</option>

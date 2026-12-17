@@ -245,11 +245,12 @@
                                                 @foreach ($choices as $choice)
                                                     @php
                                                         $count = $params[$choice] ?? 0;
-                                                        $label = $count > 0 ? "$choice ($count vars)" : $choice;
+                                                        $label = $count > 0 ? "$choice ($count)" : $choice;
                                                     @endphp
                                                     <option value="{{ $choice }}"{{ $choice === 'etp_opener_brand' ? ' selected' : '' }}>{{ $label }}</option>
                                                 @endforeach
                                             </select>
+                                            <p style="font-size:12px;color:#94a3b8;margin:6px 0 0 0;">Enter comma-separated values for each number placeholder in the template</p>
                                         </div>
                                         <div id="modal-variables-container" style="display:none;margin-bottom:16px;">
                                             <label style="font-size:13px;font-weight:600;color:#475569;display:block;margin-bottom:6px;">Variables (comma separated)</label>

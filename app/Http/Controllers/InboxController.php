@@ -143,7 +143,14 @@ class InboxController extends Controller
             $configTemplates = config('whatsapp.template_choices', []);
             $paramsInfo = [];
             foreach ($configTemplates as $name) {
-                $paramsInfo[$name] = ['count' => 0, 'labels' => []];
+                $labels = (array) config('whatsapp.template_variable_labels.' . $name, []);
+                if (empty($labels)) {
+                    $labels = [];
+                }
+                $paramsInfo[$name] = [
+                    'count' => count($labels),
+                    'labels' => $labels
+                ];
             }
             cache()->put('wa_template_params', $paramsInfo, 600);
             return $configTemplates;
@@ -185,6 +192,14 @@ class InboxController extends Controller
                                 }
                             }
                         }
+                        // Merge with configured labels if available
+                        $configuredLabels = (array) config('whatsapp.template_variable_labels.' . $template['name'], []);
+                        if (!empty($configuredLabels)) {
+                            $paramLabels = [];
+                            foreach ($configuredLabels as $i => $label) {
+                                $paramLabels[] = "{{$i+1}}: $label";
+                            }
+                        }
                         $paramsInfo[$template['name']] = [
                             'count' => $paramCount,
                             'labels' => $paramLabels
@@ -199,7 +214,11 @@ class InboxController extends Controller
                 $configTemplates = config('whatsapp.template_choices', []);
                 $paramsInfo = [];
                 foreach ($configTemplates as $name) {
-                    $paramsInfo[$name] = ['count' => 0, 'labels' => []];
+                    $labels = (array) config('whatsapp.template_variable_labels.' . $name, []);
+                    $paramsInfo[$name] = [
+                        'count' => count($labels),
+                        'labels' => $labels
+                    ];
                 }
                 cache()->put('wa_template_params', $paramsInfo, 600);
                 return $configTemplates;

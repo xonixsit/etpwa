@@ -21,4 +21,11 @@ return [
     'opt_out_text' => env('WA_OPT_OUT_TEXT', ''),
     'window_hours' => 24,
     'event_retention_days' => 30,
+    'template_variable_labels' => [
+        'etp_opener_brand' => ['Contact Name'],
+        'etp_welcome_a' => ['Contact Name', 'Business Name', 'Support Link'],
+        'etp_welcome_b' => ['Contact Name', 'Business Name', 'Website'],
+        'etp_welcome_c' => ['Contact Name', 'Date', 'Time'],
+        'consultation_filing_reminder' => ['Client Name', 'Due Date', 'Fee Amount', 'Payment Link'],
+    ],
 ];

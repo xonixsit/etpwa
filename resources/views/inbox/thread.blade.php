@@ -239,8 +239,15 @@
                                         <div style="margin-bottom:16px;">
                                             <label style="font-size:13px;font-weight:600;color:#475569;display:block;margin-bottom:6px;">Template *</label>
                                             <select name="template" id="modal-template-select" style="border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:14px;font-family:inherit;outline:none;width:100%;background:#fff;">
+                                                @php
+                                                    $params = cache()->get('wa_template_params', []);
+                                                @endphp
                                                 @foreach ($choices as $choice)
-                                                    <option value="{{ $choice }}"{{ $choice === 'etp_opener_brand' ? ' selected' : '' }}>{{ $choice }}</option>
+                                                    @php
+                                                        $count = $params[$choice] ?? 0;
+                                                        $label = $count > 0 ? "$choice ($count vars)" : $choice;
+                                                    @endphp
+                                                    <option value="{{ $choice }}"{{ $choice === 'etp_opener_brand' ? ' selected' : '' }}>{{ $label }}</option>
                                                 @endforeach
                                             </select>
                                         </div>

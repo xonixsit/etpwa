@@ -197,7 +197,7 @@ class InboxController extends Controller
                         if (!empty($configuredLabels)) {
                             $paramLabels = [];
                             foreach ($configuredLabels as $i => $label) {
-                                $paramLabels[] = "{{$i+1}}: $label";
+                                $paramLabels[] = '{{' . ($i+1) . '}}: ' . $label;
                             }
                         }
                         $paramsInfo[$template['name']] = [
@@ -215,9 +215,13 @@ class InboxController extends Controller
                 $paramsInfo = [];
                 foreach ($configTemplates as $name) {
                     $labels = (array) config('whatsapp.template_variable_labels.' . $name, []);
+                    $formattedLabels = [];
+                    foreach ($labels as $i => $label) {
+                        $formattedLabels[] = '{{' . ($i+1) . '}}: ' . $label;
+                    }
                     $paramsInfo[$name] = [
                         'count' => count($labels),
-                        'labels' => $labels
+                        'labels' => $formattedLabels
                     ];
                 }
                 cache()->put('wa_template_params', $paramsInfo, 600);

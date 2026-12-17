@@ -426,16 +426,19 @@
     function updateModalTemplateHint() {
         if (!modalTemplateSelect || !modalHint) return;
         const name  = modalTemplateSelect.value;
-        const count = templateParams[name] ?? 0;
+        const info  = templateParams[name] ?? { count: 0, labels: [] };
+        const count = info.count ?? 0;
+        const labels = info.labels ?? [];
         if (count === 0) {
             modalVariablesContainer.style.display = 'none';
             modalNoVars.style.display = 'block';
         } else {
             modalVariablesContainer.style.display = 'block';
             modalNoVars.style.display = 'none';
-            modalHint.textContent = `Enter ${count} comma-separated values for the template placeholders`;
+            const labelsHtml = labels.map(l => `<code>${l}</code>`).join(' ');
+            modalHint.innerHTML = `Template uses: ${labelsHtml} <br> Enter ${count} comma-separated values`;
             modalHint.style.color = '#94a3b8';
-            modalTemplateVars.placeholder = Array.from({length: count}, (_, i) => `Value ${i+1}`).join(', ');
+            modalTemplateVars.placeholder = labels.map((_, i) => `Value ${i+1}`).join(', ');
         }
     }
     if (modalTemplateSelect) {

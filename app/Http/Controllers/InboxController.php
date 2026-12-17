@@ -162,23 +162,29 @@ class InboxController extends Controller
                     }
                 }
 
-                // Also store params count
-                $paramsCount = [];
+                // Also store params count and labels
+                $paramsInfo = [];
                 foreach ($data as $template) {
                     if ($template['status'] === 'APPROVED' && !empty($template['name'])) {
                         $paramCount = 0;
+                        $paramLabels = [];
                         if (isset($template['components']) && is_array($template['components'])) {
                             foreach ($template['components'] as $component) {
                                 if ($component['type'] === 'BODY' && isset($component['text'])) {
-                                    $paramCount = preg_match_all('/\{\{\d+\}\}/', $component['text']);
+                                    preg_match_all('/\{\{(\d+)\}\}/', $component['text'], $matches);
+                                    $paramCount = count($matches[1]);
+                                    $paramLabels = array_map(function($n) { return "{{$n}}"; }, $matches[1]);
                                     break;
                                 }
                             }
                         }
-                        $paramsCount[$template['name']] = $paramCount;
+                        $paramsInfo[$template['name']] = [
+                            'count' => $paramCount,
+                            'labels' => $paramLabels
+                        ];
                     }
                 }
-                cache()->put('wa_template_params', $paramsCount, 600);
+                cache()->put('wa_template_params', $paramsInfo, 600);
 
                 return $templates;
             } catch (\Throwable) {

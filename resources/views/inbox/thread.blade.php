@@ -251,7 +251,10 @@
                                                     <option value="{{ $choice }}"{{ $choice === 'etp_opener_brand' ? ' selected' : '' }}>{{ $label }}</option>
                                                 @endforeach
                                             </select>
-                                            <p style="font-size:12px;color:#94a3b8;margin:6px 0 0 0;">Enter comma-separated values for each number placeholder in the template</p>
+                                            <p style="font-size:12px;color:#94a3b8;margin:6px 0 0 0;">
+                                                Variables are marked as <code>{{1}}</code>, <code>{{2}}</code>, etc. in the template.
+                                                <br>Enter values in order, separated by commas.
+                                            </p>
                                         </div>
                                         <div id="modal-variables-container" style="display:none;margin-bottom:16px;">
                                             <label style="font-size:13px;font-weight:600;color:#475569;display:block;margin-bottom:6px;">Variables (comma separated)</label>
@@ -422,26 +425,37 @@
         updateModalTemplateHint();
     });
 
-    // Template variable hint (modal)
-    const templateParams = @json(cache()->get('wa_template_params', []));
-    function updateModalTemplateHint() {
-        if (!modalTemplateSelect || !modalHint) return;
-        const name  = modalTemplateSelect.value;
-        const info  = templateParams[name] ?? { count: 0, labels: [] };
-        const count = info.count ?? 0;
-        const labels = info.labels ?? [];
-        if (count === 0) {
-            modalVariablesContainer.style.display = 'none';
-            modalNoVars.style.display = 'block';
-        } else {
-            modalVariablesContainer.style.display = 'block';
-            modalNoVars.style.display = 'none';
-            const labelsHtml = labels.map(l => `<code>${l}</code>`).join(' ');
-            modalHint.innerHTML = `Template uses: ${labelsHtml} <br> Enter ${count} comma-separated values`;
-            modalHint.style.color = '#94a3b8';
-            modalTemplateVars.placeholder = labels.map((_, i) => `Value ${i+1}`).join(', ');
+        // Template variable hint (modal)
+        const templateParams = @json(cache()->get('wa_template_params', []));
+        const contactName = '{{ $contact->profile_name }}';
+        
+        function updateModalTemplateHint() {
+            if (!modalTemplateSelect || !modalHint || !modalTemplateVars) return;
+            const name  = modalTemplateSelect.value;
+            const info  = templateParams[name] ?? { count: 0, labels: [] };
+            const count = info.count ?? 0;
+            const labels = info.labels ?? [];
+            if (count === 0) {
+                modalVariablesContainer.style.display = 'none';
+                modalNoVars.style.display = 'block';
+            } else {
+                modalVariablesContainer.style.display = 'block';
+                modalNoVars.style.display = 'none';
+                const labelsHtml = labels.map(l => `<code>${l}</code>`).join(' ');
+                modalHint.innerHTML = `Template uses: ${labelsHtml} <br> Enter ${count} comma-separated values`;
+                modalHint.style.color = '#94a3b8';
+                // Create helpful placeholder with contact name as first example
+                const placeholders = [];
+                for (let i = 0; i < count; i++) {
+                    if (i === 0) {
+                        placeholders.push(`e.g., ${contactName}`);
+                    } else {
+                        placeholders.push(`Value ${i+1}`);
+                    }
+                }
+                modalTemplateVars.placeholder = placeholders.join(', ');
+            }
         }
-    }
     if (modalTemplateSelect) {
         modalTemplateSelect.addEventListener('change', updateModalTemplateHint);
         modalTemplateSelect.addEventListener('focus', updateModalTemplateHint);

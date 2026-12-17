@@ -223,21 +223,46 @@
                         </button>
                         @endif
 
-                        {{-- Template send --}}
-                        <form method="POST" action="/inbox/{{ $contact->id }}/template" id="template-form" style="display:flex;flex-direction:column;gap:4px;flex:1;">
-                            @csrf
-                            <div style="display:flex;gap:6px;align-items:center;">
-                                <select name="template" id="template-select" style="border:1px solid #e2e8f0;border-radius:8px;padding:0 10px;font-size:13px;font-family:inherit;background:#fff;outline:none;height:40px;flex:1;min-width:0;">
-                                    @foreach ($choices as $choice)<option value="{{ $choice }}">{{ $choice }}</option>@endforeach
-                                </select>
-                                <input name="variables" id="template-vars" value="{{ $contact->profile_name }}" placeholder="Variables…" style="border:1px solid #e2e8f0;border-radius:8px;padding:0 10px;font-size:13px;font-family:inherit;height:40px;width:120px;outline:none;">
-                                <button type="submit" title="Send template"
-                                    style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;background:#fff;color:#0c6b58;border:1px solid #0c6b58;border-radius:8px;cursor:pointer;flex-shrink:0;">
-                                    <span class="material-symbols-outlined" style="font-size:18px;">description</span>
-                                </button>
+                        {{-- Template send button (opens modal) --}}
+                        <button type="button" id="send-template-btn" title="Send template"
+                            style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;flex-shrink:0;">
+                            <span class="material-symbols-outlined" style="font-size:18px;">description</span>
+                        </button>
+
+                        {{-- Template modal --}}
+                        <div id="template-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.3);z-index:9998;align-items:center;justify-content:center;">
+                            <div style="background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.15);width:90%;max-width:400px;overflow:hidden;">
+                                <div style="padding:16px 20px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
+                                    <h3 style="margin:0;font-size:16px;font-weight:600;color:#0f172a;">Send Template</h3>
+                                    <button type="button" id="close-template-modal" style="background:none;border:none;cursor:pointer;color:#64748b;">
+                                        <span class="material-symbols-outlined" style="font-size:20px;">close</span>
+                                    </button>
+                                </div>
+                                <form method="POST" action="/inbox/{{ $contact->id }}/template" id="template-form-modal">
+                                    @csrf
+                                    <div style="padding:20px;">
+                                        <div style="margin-bottom:16px;">
+                                            <label style="font-size:13px;font-weight:600;color:#475569;display:block;margin-bottom:6px;">Template *</label>
+                                            <select name="template" id="modal-template-select" style="border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:14px;font-family:inherit;outline:none;width:100%;background:#fff;">
+                                                @foreach ($choices as $choice)<option value="{{ $choice }}">{{ $choice }}</option>@endforeach
+                                            </select>
+                                        </div>
+                                        <div id="modal-variables-container" style="display:none;margin-bottom:16px;">
+                                            <label style="font-size:13px;font-weight:600;color:#475569;display:block;margin-bottom:6px;">Variables (comma separated)</label>
+                                            <textarea name="variables" id="modal-template-vars" rows="3" placeholder="Enter values for each placeholder in order" style="border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:14px;font-family:inherit;outline:none;width:100%;resize:vertical;"></textarea>
+                                            <p id="modal-template-hint" style="font-size:12px;color:#94a3b8;margin:4px 0 0 0;"></p>
+                                        </div>
+                                        <div id="modal-no-vars" style="padding:10px 14px;background:#ecfdf5;border:1px solid #10b981;border-radius:8px;font-size:13px;color:#065f46;display:none;">
+                                            This template requires no variables.
+                                        </div>
+                                    </div>
+                                    <div style="padding:14px 20px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:flex-end;">
+                                        <button type="button" id="cancel-template-btn" style="padding:10px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;color:#475569;cursor:pointer;">Cancel</button>
+                                        <button type="submit" style="padding:10px 16px;background:#0c6b58;border:none;border-radius:8px;font-size:14px;font-weight:600;color:#fff;cursor:pointer;">Send Template</button>
+                                    </div>
+                                </form>
                             </div>
-                            <div id="template-hint" style="font-size:11px;color:#94a3b8;padding-left:2px;min-height:14px;"></div>
-                        </form>
+                        </div>
                     </div>
 
                     @error('body')<div style="font-size:12px;color:#dc2626;margin-top:4px;">{{ $message }}</div>@enderror
@@ -359,29 +384,58 @@
         });
     }
 
-    // Template variable hint
-    const templateParams = @json(cache()->get('wa_template_params', []));
-    const templateSelect = document.getElementById('template-select');
-    const templateHint   = document.getElementById('template-hint');
-    const templateVars   = document.getElementById('template-vars');
+    // Template modal
+    const sendTemplateBtn = document.getElementById('send-template-btn');
+    const templateModal   = document.getElementById('template-modal');
+    const closeTemplateModal = document.getElementById('close-template-modal');
+    const cancelTemplateBtn = document.getElementById('cancel-template-btn');
+    const modalTemplateSelect = document.getElementById('modal-template-select');
+    const modalVariablesContainer = document.getElementById('modal-variables-container');
+    const modalNoVars = document.getElementById('modal-no-vars');
+    const modalTemplateVars = document.getElementById('modal-template-vars');
+    const modalHint = document.getElementById('modal-template-hint');
 
-    function updateTemplateHint() {
-        if (!templateSelect || !templateHint) return;
-        const name  = templateSelect.value;
+    // Close modal handlers
+    function closeTemplateModalFunc() {
+        templateModal.style.display = 'none';
+    }
+    if (closeTemplateModal) closeTemplateModal.addEventListener('click', closeTemplateModalFunc);
+    if (cancelTemplateBtn) cancelTemplateBtn.addEventListener('click', closeTemplateModalFunc);
+    if (templateModal) templateModal.addEventListener('click', function(e) {
+        if (e.target === templateModal) closeTemplateModalFunc();
+    });
+
+    // Open modal
+    if (sendTemplateBtn) sendTemplateBtn.addEventListener('click', function() {
+        // Reset modal state
+        if (modalTemplateSelect) modalTemplateSelect.value = '';
+        if (modalVariablesContainer) modalVariablesContainer.style.display = 'none';
+        if (modalNoVars) modalNoVars.style.display = 'none';
+        if (modalTemplateVars) modalTemplateVars.value = '{{ $contact->profile_name }}';
+        if (templateModal) templateModal.style.display = 'flex';
+        updateModalTemplateHint();
+    });
+
+    // Template variable hint (modal)
+    const templateParams = @json(cache()->get('wa_template_params', []));
+    function updateModalTemplateHint() {
+        if (!modalTemplateSelect || !modalHint) return;
+        const name  = modalTemplateSelect.value;
         const count = templateParams[name] ?? 0;
         if (count === 0) {
-            templateHint.textContent = 'No variables needed for this template';
-            templateHint.style.color = '#94a3b8';
-            if (templateVars) templateVars.placeholder = 'No vars needed';
+            modalVariablesContainer.style.display = 'none';
+            modalNoVars.style.display = 'block';
         } else {
-            templateHint.textContent = `Needs ${count} variable${count > 1 ? 's' : ''} — enter comma-separated values`;
-            templateHint.style.color = count > 1 ? '#b45309' : '#94a3b8';
-            if (templateVars) templateVars.placeholder = Array.from({length: count}, (_, i) => `var${i+1}`).join(', ');
+            modalVariablesContainer.style.display = 'block';
+            modalNoVars.style.display = 'none';
+            modalHint.textContent = `Enter ${count} comma-separated values for the template placeholders`;
+            modalHint.style.color = '#94a3b8';
+            modalTemplateVars.placeholder = Array.from({length: count}, (_, i) => `Value ${i+1}`).join(', ');
         }
     }
-    if (templateSelect) {
-        templateSelect.addEventListener('change', updateTemplateHint);
-        updateTemplateHint(); // run on load
+    if (modalTemplateSelect) {
+        modalTemplateSelect.addEventListener('change', updateModalTemplateHint);
+        modalTemplateSelect.addEventListener('focus', updateModalTemplateHint);
     }
 </script>
 @endsection
